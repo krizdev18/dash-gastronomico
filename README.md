@@ -1,0 +1,75 @@
+# Dash Gastronómico
+
+Sistema de gestión para locales gastronómicos con un agente de IA que toma pedidos por WhatsApp.
+
+Monorepo con Turborepo y pnpm:
+
+| Carpeta           | Qué es                                            | Puerto |
+| ----------------- | ------------------------------------------------- | ------ |
+| `apps/web`        | Panel web: Next.js + React + Tailwind + shadcn/ui | 3000   |
+| `apps/api`        | API y webhooks: NestJS                            | 3001   |
+| `apps/worker`     | Procesamiento en segundo plano: BullMQ            | —      |
+| `packages/db`     | Prisma (esquema y cliente compartido)             | —      |
+| `packages/config` | tsconfig, ESLint y Prettier compartidos           | —      |
+
+## Requisitos
+
+- Node.js 24 LTS (con [fnm](https://github.com/Schniz/fnm))
+- pnpm (`corepack enable pnpm`)
+- Docker Desktop
+
+## Levantar el entorno desde cero
+
+```bash
+# 1. Variables de entorno: copiá el ejemplo y completá las claves que necesites
+cp .env.example .env
+#    DATABASE_URL=postgresql://dash:dash@localhost:5432/dash?schema=public
+#    REDIS_URL=redis://localhost:6379
+
+# 2. Postgres 16 y Redis 7
+docker compose up -d
+
+# 3. Dependencias
+pnpm install
+
+# 4. Web, API y worker en modo desarrollo
+pnpm dev
+```
+
+Comprobar que todo responde:
+
+- Web: http://localhost:3000
+- API: http://localhost:3001/health → `{"status":"ok","db":"ok"}`
+- Worker: en la consola aparece `Worker listo (Redis OK, ...)`
+- Base de datos: `pnpm db:check`
+
+## Scripts
+
+| Comando          | Qué hace                                 |
+| ---------------- | ---------------------------------------- |
+| `pnpm dev`       | Levanta web, api y worker                |
+| `pnpm build`     | Compila todo                             |
+| `pnpm test`      | Tests unitarios (Vitest) de api y worker |
+| `pnpm lint`      | ESLint en todo el monorepo               |
+| `pnpm test:e2e`  | Tests E2E con Playwright (web)           |
+| `pnpm db:push`   | Aplica el esquema de Prisma a la base    |
+| `pnpm db:studio` | Abre Prisma Studio                       |
+| `pnpm db:check`  | Verifica la conexión a Postgres          |
+
+Los navegadores de Playwright se instalan dentro del proyecto con:
+
+```bash
+pnpm --filter @dash/web playwright:install
+```
+
+## Webhooks en local
+
+Para recibir webhooks (WhatsApp, Mercado Pago) en tu máquina, exponé la API con un túnel:
+
+```bash
+cloudflared tunnel --url http://localhost:3001
+```
+
+## Claves y secretos
+
+Las claves de API van **solo** en `.env`, que no se versiona. `.env.example` lista las variables necesarias, siempre vacías.
