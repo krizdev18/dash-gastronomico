@@ -1,0 +1,34 @@
+{
+  "name": "@dash/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "prisma generate && tsc -p tsconfig.json",
+    "lint": "eslint src scripts",
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "db:studio": "prisma studio",
+    "db:check": "tsx scripts/check-connection.ts"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1"
+  },
+  "devDependencies": {
+    "@dash/config": "workspace:*",
+    "@types/node": "^24.0.0",
+    "eslint": "^10.13.0",
+    "prisma": "~7.10.1",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.2"
+  }
+}

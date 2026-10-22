@@ -1,0 +1,12 @@
+// Esquema de la base de datos. Los modelos se agregan a medida que se desarrolla el producto.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
