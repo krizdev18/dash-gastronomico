@@ -1,0 +1,27 @@
+{
+  "name": "@dash/worker",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "lint": "eslint src",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@dash/db": "workspace:*",
+    "bullmq": "^6.4.0",
+    "ioredis": "^6.0.0"
+  },
+  "devDependencies": {
+    "@dash/config": "workspace:*",
+    "@types/node": "^24.0.0",
+    "eslint": "^10.13.0",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.2",
+    "vitest": "^5.0.5"
+  }
+}
