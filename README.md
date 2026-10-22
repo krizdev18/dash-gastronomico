@@ -45,18 +45,18 @@ Comprobar que todo responde:
 
 ## Scripts
 
-| Comando           | Qué hace                                           |
-| ----------------- | -------------------------------------------------- |
-| `pnpm dev`        | Levanta web, api y worker                          |
-| `pnpm build`      | Compila todo                                       |
-| `pnpm test`       | Tests unitarios (Vitest) de api y worker           |
-| `pnpm lint`       | ESLint en todo el monorepo                         |
-| `pnpm test:e2e`   | Tests E2E con Playwright (web)                     |
-| `pnpm db:migrate` | Crea y aplica migraciones (`prisma migrate dev`)   |
-| `pnpm db:push`    | Aplica el esquema sin crear migración (prototipos) |
-| `pnpm db:seed`    | Carga el local demo `pizzeria-demo` (idempotente)  |
-| `pnpm db:studio`  | Abre Prisma Studio                                 |
-| `pnpm db:check`   | Verifica la conexión a Postgres                    |
+| Comando           | Qué hace                                                                 |
+| ----------------- | ------------------------------------------------------------------------ |
+| `pnpm dev`        | Levanta web, api y worker                                                |
+| `pnpm build`      | Compila todo                                                             |
+| `pnpm test`       | Tests unitarios (Vitest) de api y worker                                 |
+| `pnpm lint`       | ESLint en todo el monorepo                                               |
+| `pnpm test:e2e`   | E2E: API contra Postgres en Docker (Testcontainers) y web con Playwright |
+| `pnpm db:migrate` | Crea y aplica migraciones (`prisma migrate dev`)                         |
+| `pnpm db:push`    | Aplica el esquema sin crear migración (prototipos)                       |
+| `pnpm db:seed`    | Carga el local demo `pizzeria-demo` (idempotente)                        |
+| `pnpm db:studio`  | Abre Prisma Studio                                                       |
+| `pnpm db:check`   | Verifica la conexión a Postgres                                          |
 
 Los navegadores de Playwright se instalan dentro del proyecto con:
 

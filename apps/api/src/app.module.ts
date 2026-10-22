@@ -1,15 +1,20 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
+import { APP_FILTER } from "@nestjs/core";
 import { AppController } from "./app.controller.js";
 import { AppService } from "./app.service.js";
-import { PrismaService } from "./prisma.service.js";
+import { PrismaExceptionFilter } from "./common/prisma-exception.filter.js";
+import { MenuModule } from "./menu/menu.module.js";
+import { PrismaModule } from "./prisma.module.js";
 
 @Module({
   imports: [
     // En local las variables viven en el .env de la raíz del monorepo.
     ConfigModule.forRoot({ isGlobal: true, envFilePath: ["../../.env"] }),
+    PrismaModule,
+    MenuModule,
   ],
   controllers: [AppController],
-  providers: [AppService, PrismaService],
+  providers: [AppService, { provide: APP_FILTER, useClass: PrismaExceptionFilter }],
 })
 export class AppModule {}
