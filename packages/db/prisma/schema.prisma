@@ -10,3 +10,194 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+// ── Local (tenant) ─────────────────────────────────────────────
+
+/// Cada local gastronómico es un tenant. Todo lo demás cuelga de acá.
+model Local {
+  id            String  @id @default(cuid())
+  slug          String  @unique // URL de la carta: /carta/<slug>
+  name          String
+  whatsappPhone String? @unique // número que atiende el agente
+  timezone      String  @default("America/Argentina/Buenos_Aires")
+  active        Boolean @default(true)
+
+  // Configuración: lo que hace distinto a cada local, sin tocar código
+  modules       Module[]    @default([DELIVERY, TAKEAWAY])
+  orderTypes    OrderType[] @default([DELIVERY, TAKEAWAY])
+  branding      Json? // logo, colores
+  agentSettings Json? // nombre del agente, tono, mensaje fuera de horario
+
+  openingHours OpeningHours[]
+  categories   Category[]
+  products     Product[]
+  optionGroups OptionGroup[]
+  customers    Customer[]
+  orders       Order[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+}
+
+enum Module {
+  DELIVERY
+  TAKEAWAY
+  DINE_IN
+  RESERVATIONS
+}
+
+enum OrderType {
+  DELIVERY
+  TAKEAWAY
+  DINE_IN
+}
+
+/// Franja horaria. Puede haber varias por día (ej. mediodía y noche).
+model OpeningHours {
+  id        String @id @default(cuid())
+  localId   String
+  local     Local  @relation(fields: [localId], references: [id], onDelete: Cascade)
+  dayOfWeek Int // 0 = domingo
+  opensAt   String // "11:30"
+  closesAt  String // "15:00"
+
+  @@index([localId])
+}
+
+// ── Carta ──────────────────────────────────────────────────────
+
+model Category {
+  id       String    @id @default(cuid())
+  localId  String
+  local    Local     @relation(fields: [localId], references: [id], onDelete: Cascade)
+  name     String
+  position Int       @default(0)
+  products Product[]
+
+  @@index([localId])
+}
+
+model Product {
+  id           String               @id @default(cuid())
+  localId      String
+  local        Local                @relation(fields: [localId], references: [id], onDelete: Cascade)
+  categoryId   String?
+  category     Category?            @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  name         String
+  description  String?
+  imageUrl     String?
+  price        Decimal              @db.Decimal(12, 2)
+  available    Boolean              @default(true) // false = agotado, se oculta solo
+  stock        Int? // null = no se controla stock
+  position     Int                  @default(0)
+  optionGroups ProductOptionGroup[]
+  orderItems   OrderItem[]
+
+  @@index([localId])
+}
+
+/// Grupo de opciones genérico: "Tamaño (elegí 1)", "Gustos (de 1 a 3)", "Extras (hasta 5)".
+/// Se define una vez y se reutiliza en varios productos.
+model OptionGroup {
+  id        String               @id @default(cuid())
+  localId   String
+  local     Local                @relation(fields: [localId], references: [id], onDelete: Cascade)
+  name      String
+  minSelect Int                  @default(0) // 1 = obligatorio
+  maxSelect Int                  @default(1)
+  options   Option[]
+  products  ProductOptionGroup[]
+
+  @@index([localId])
+}
+
+model Option {
+  id         String      @id @default(cuid())
+  groupId    String
+  group      OptionGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  name       String
+  priceDelta Decimal     @default(0) @db.Decimal(12, 2) // cuánto suma al precio
+  available  Boolean     @default(true)
+  position   Int         @default(0)
+
+  @@index([groupId])
+}
+
+model ProductOptionGroup {
+  productId String
+  product   Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  groupId   String
+  group     OptionGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  position  Int         @default(0)
+
+  @@id([productId, groupId])
+}
+
+// ── Clientes y pedidos ─────────────────────────────────────────
+
+/// El cliente se identifica por su teléfono, dentro de cada local.
+model Customer {
+  id        String   @id @default(cuid())
+  localId   String
+  local     Local    @relation(fields: [localId], references: [id], onDelete: Cascade)
+  phone     String
+  name      String?
+  address   String?
+  orders    Order[]
+  createdAt DateTime @default(now())
+
+  @@unique([localId, phone])
+}
+
+model Order {
+  id              String      @id @default(cuid())
+  localId         String
+  local           Local       @relation(fields: [localId], references: [id], onDelete: Cascade)
+  number          Int // número correlativo por local (#1, #2…)
+  customerId      String?
+  customer        Customer?   @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  type            OrderType
+  status          OrderStatus @default(RECEIVED)
+  source          OrderSource
+  deliveryAddress String?
+  notes           String?
+  total           Decimal     @db.Decimal(12, 2)
+  items           OrderItem[]
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@unique([localId, number])
+  @@index([localId, status])
+}
+
+enum OrderStatus {
+  RECEIVED
+  ACCEPTED
+  PREPARING
+  READY
+  ON_THE_WAY
+  DELIVERED
+  REJECTED
+  CANCELLED
+}
+
+enum OrderSource {
+  WHATSAPP
+  MENU
+  STAFF
+}
+
+/// Guarda nombre y precio del momento: si mañana cambia la carta, el pedido viejo no cambia.
+model OrderItem {
+  id          String   @id @default(cuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   String?
+  product     Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productName String
+  unitPrice   Decimal  @db.Decimal(12, 2) // precio base + opciones
+  quantity    Int
+  options     Json // [{ group: "Tamaño", option: "Grande", priceDelta: 2000 }]
+  notes       String?
+
+  @@index([orderId])
+}
