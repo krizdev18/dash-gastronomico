@@ -1,0 +1,12 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# Paquetes autorizados (true) o no (false) a ejecutar scripts de instalación.
+allowBuilds:
+  "@prisma/engines": true
+  esbuild: true
+  msgpackr-extract: false
+  prisma: true
+  sharp: false
+  unrs-resolver: false

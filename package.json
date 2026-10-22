@@ -1,0 +1,26 @@
+{
+  "name": "dash-gastronomico",
+  "private": true,
+  "packageManager": "pnpm@12.15.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "lint": "turbo run lint",
+    "test:e2e": "pnpm --filter @dash/web test:e2e",
+    "format": "prettier --write .",
+    "db:push": "pnpm --filter @dash/db db:push",
+    "db:studio": "pnpm --filter @dash/db db:studio",
+    "db:check": "pnpm --filter @dash/db db:check"
+  },
+  "devDependencies": {
+    "@dash/config": "workspace:*",
+    "prettier": "^3.9.10",
+    "supabase": "^2.121.0",
+    "turbo": "^2.11.10",
+    "typescript": "~6.0.2"
+  }
+}

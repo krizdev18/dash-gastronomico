@@ -14,6 +14,9 @@ out/
 coverage/
 *.tsbuildinfo
 
+# Cliente generado por Prisma (se regenera en el build)
+packages/db/src/generated/
+
 # Playwright
 test-results/
 playwright-report/
