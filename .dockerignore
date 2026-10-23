@@ -1,0 +1,15 @@
+# Contexto de las imágenes Docker (se construyen desde la raíz del monorepo).
+# Las dependencias y los builds se generan adentro de la imagen; los secretos nunca entran.
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/coverage
+**/test-results
+**/playwright-report
+packages/db/src/generated
+.git
+.vercel
+**/.env
+**/.env.*
+!.env.example
