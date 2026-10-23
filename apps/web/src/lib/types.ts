@@ -27,7 +27,7 @@ export type OrderStatus =
   | "DELIVERED"
   | "REJECTED"
   | "CANCELLED";
-export type BoardColumn = "pending" | "preparing" | "on_the_way" | "delivered";
+export type BoardColumn = "pending" | "preparing" | "ready" | "on_the_way" | "delivered";
 
 /** Pedido del tablero (GET /locals/:id/orders). La columna y las acciones las calcula la API con @dash/core. */
 export type BoardOrder = {
@@ -49,6 +49,8 @@ export type BoardOrder = {
     notes: string | null;
   }[];
   column: BoardColumn | null;
+  /** Columnas a las que se puede arrastrar. */
+  reachableColumns: BoardColumn[];
   allowedTransitions: OrderStatus[];
 };
 

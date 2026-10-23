@@ -177,6 +177,42 @@ describe("Pedidos (e2e)", () => {
     expect(final.events[0]!.toStatus).toBe(final.status);
   });
 
+  it("arrastrar a una columna aplica todos los pasos y los deja en la historia", async () => {
+    const { local, auth, createOrder } = await setup();
+    const order = await createOrder("RECEIVED", "TAKEAWAY");
+
+    const res = await api()
+      .post(`/locals/${local.id}/orders/${order.id}/move`)
+      .set(auth)
+      .send({ column: "ready" })
+      .expect(200);
+    expect(res.body).toMatchObject({ status: "READY", column: "ready" });
+    expect(res.body.reachableColumns).toEqual(["delivered"]);
+    expect(
+      res.body.events.map((e: { fromStatus: string; toStatus: string }) => [
+        e.fromStatus,
+        e.toStatus,
+      ]),
+    ).toEqual([
+      ["RECEIVED", "ACCEPTED"],
+      ["ACCEPTED", "PREPARING"],
+      ["PREPARING", "READY"],
+    ]);
+  });
+
+  it("no se puede arrastrar hacia atrás ni a una columna que no corresponde", async () => {
+    const { local, auth, createOrder } = await setup();
+    const ready = await createOrder("READY", "TAKEAWAY");
+    const base = `/locals/${local.id}/orders/${ready.id}/move`;
+
+    await api().post(base).set(auth).send({ column: "preparing" }).expect(400);
+    await api().post(base).set(auth).send({ column: "on_the_way" }).expect(400);
+    await api().post(base).set(auth).send({ column: "ready" }).expect(400);
+    await api().post(base).set(auth).send({ column: "cocina" }).expect(400);
+    const unchanged = await db.order.findUniqueOrThrow({ where: { id: ready.id } });
+    expect(unchanged.status).toBe("READY");
+  });
+
   it("no se puede ver ni tocar un pedido de otro local", async () => {
     const mine = await setup();
     const other = await setup();
@@ -187,6 +223,11 @@ describe("Pedidos (e2e)", () => {
       .post(`/locals/${mine.local.id}/orders/${foreign.id}/transition`)
       .set(mine.auth)
       .send({ to: "ACCEPTED" })
+      .expect(404);
+    await api()
+      .post(`/locals/${mine.local.id}/orders/${foreign.id}/move`)
+      .set(mine.auth)
+      .send({ column: "preparing" })
       .expect(404);
     await api().get(`/locals/${mine.local.id}/orders/${foreign.id}`).set(mine.auth).expect(404);
   });

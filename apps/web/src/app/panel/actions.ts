@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { type ApiError, apiFetch } from "@/lib/api";
 import { parseMoney } from "@/lib/menu-format";
+import type { BoardColumn } from "@/lib/types";
 
 // Acciones del panel. Cada una llama a la API, que valida los datos y aísla cada local.
 // Todavía no hay login: cuando lo haya, cada acción tiene que verificar la sesión antes de llamar a la API.
@@ -234,6 +235,18 @@ export async function transitionOrder(_prev: FormState, formData: FormData): Pro
   const path = `/locals/${idFrom(formData, "localId")}/orders/${idFrom(formData, "orderId")}/transition`;
   const result = await apiFetch(path, { method: "POST", body: { to: text(formData, "to") } });
   // Siempre se refresca: si hubo un conflicto, el tablero muestra el estado real.
+  revalidatePanel();
+  return result.ok ? null : { error: result.error.message };
+}
+
+/** Arrastrar en el tablero: lleva el pedido a otra columna. La API decide qué pasos aplica. */
+export async function moveOrder(
+  localId: string,
+  orderId: string,
+  column: BoardColumn,
+): Promise<FormState> {
+  const path = `/locals/${encodeURIComponent(localId)}/orders/${encodeURIComponent(orderId)}/move`;
+  const result = await apiFetch(path, { method: "POST", body: { column } });
   revalidatePanel();
   return result.ok ? null : { error: result.error.message };
 }

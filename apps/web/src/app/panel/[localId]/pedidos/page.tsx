@@ -4,40 +4,29 @@ import { transitionOrder } from "@/app/panel/actions";
 import { ActionForm } from "@/components/panel/action-form";
 import { AutoRefresh } from "@/components/panel/auto-refresh";
 import { HiddenFields } from "@/components/panel/hidden-fields";
+import { type BoardColumnInfo, OrderBoard } from "@/components/panel/order-board";
 import { PageHeader } from "@/components/panel/page-header";
 import { SubmitButton } from "@/components/panel/submit-button";
 import { apiGet } from "@/lib/api";
 import { formatMoney } from "@/lib/menu-format";
-import type { BoardColumn, BoardOrder, Local, OrderStatus } from "@/lib/types";
+import type { BoardOrder, Local, OrderStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const COLUMNS: { id: BoardColumn; title: string; empty: string }[] = [
+const COLUMNS: BoardColumnInfo[] = [
   { id: "pending", title: "Pendiente", empty: "No hay pedidos nuevos." },
   { id: "preparing", title: "En preparación", empty: "Nada en la cocina." },
+  { id: "ready", title: "Listo", empty: "Nada esperando salir." },
   { id: "on_the_way", title: "En camino", empty: "Ningún pedido en viaje." },
   { id: "delivered", title: "Entregado", empty: "Todavía no se entregó nada hoy." },
 ];
 
 const TYPE_LABEL = { DELIVERY: "Delivery", TAKEAWAY: "Retiro", DINE_IN: "Mesa" } as const;
 const SOURCE_LABEL = { WHATSAPP: "WhatsApp", MENU: "Carta online", STAFF: "Panel" } as const;
-// Dentro de "En preparación" se distingue en qué paso está.
-const STEP_LABEL: Partial<Record<OrderStatus, string>> = {
-  ACCEPTED: "Aceptado",
-  PREPARING: "Preparando",
-  READY: "Listo",
-};
-// Texto del botón según el estado al que pasa.
-const ACTION_LABEL: Record<OrderStatus, string> = {
-  RECEIVED: "",
-  ACCEPTED: "Aceptar",
-  PREPARING: "Empezar a preparar",
-  READY: "Marcar listo",
-  ON_THE_WAY: "Despachar",
-  DELIVERED: "Entregado",
+// Rechazar y cancelar no se hacen arrastrando: son botones y piden confirmación.
+const CLOSE_LABEL: Partial<Record<OrderStatus, string>> = {
   REJECTED: "Rechazar",
   CANCELLED: "Cancelar",
 };
-const DESTRUCTIVE: OrderStatus[] = ["REJECTED", "CANCELLED"];
 
 export default function PedidosPage({ params }: PageProps<"/panel/[localId]/pedidos">) {
   return (
@@ -46,14 +35,17 @@ export default function PedidosPage({ params }: PageProps<"/panel/[localId]/pedi
         eyebrow="Pedidos"
         title="Pedidos"
         accent="en vivo."
-        description="Lo que entra por WhatsApp, la carta online o el panel. Se actualiza solo."
+        description="Arrastrá cada pedido a la columna que sigue, como una comanda. Se actualiza solo."
         actions={<AutoRefresh />}
       />
       <Suspense
         fallback={
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <div className="flex gap-3 overflow-hidden xl:grid xl:grid-cols-5">
             {COLUMNS.map((column) => (
-              <div key={column.id} className="h-64 animate-pulse rounded-2xl bg-muted" />
+              <div
+                key={column.id}
+                className="h-64 w-72 shrink-0 animate-pulse rounded-2xl bg-muted xl:w-auto"
+              />
             ))}
           </div>
         }
@@ -80,49 +72,31 @@ async function Board({ params }: { params: Promise<{ localId: string }> }) {
     hour: "2-digit",
     minute: "2-digit",
   });
+  const onBoard = orders.filter((order) => order.column !== null);
 
   return (
-    <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-4">
-      {COLUMNS.map((column) => {
-        const list = orders.filter((order) => order.column === column.id);
-        // Los entregados, del más reciente al más viejo; el resto, por orden de llegada.
-        if (column.id === "delivered") list.reverse();
-        return (
-          <section
-            key={column.id}
-            aria-label={column.title}
-            className={cn(
-              "grid gap-3 rounded-2xl border p-3",
-              column.id === "pending" && list.length > 0
-                ? "border-primary/40 bg-accent"
-                : "bg-muted/40",
-            )}
-          >
-            <div className="flex items-center justify-between px-1">
-              <h2 className="font-semibold">{column.title}</h2>
-              <span className="rounded-full bg-card px-2 py-0.5 text-xs font-semibold tabular-nums">
-                {list.length}
-              </span>
-            </div>
-            {list.length === 0 ? (
-              <p className="px-1 pb-2 text-sm text-muted-foreground">{column.empty}</p>
-            ) : (
-              <ul className="grid gap-3">
-                {list.map((order) => (
-                  <OrderCard
-                    key={order.id}
-                    localId={localId}
-                    order={order}
-                    minutes={minutesSince(order.createdAt)}
-                    time={clock.format(new Date(order.createdAt))}
-                  />
-                ))}
-              </ul>
-            )}
-          </section>
-        );
-      })}
-    </div>
+    <OrderBoard
+      localId={localId}
+      columns={COLUMNS}
+      items={onBoard.map((order) => ({
+        id: order.id,
+        label: `Pedido ${order.number} de ${order.customer?.name ?? "Cliente"}`,
+        column: order.column!,
+        reachableColumns: order.reachableColumns,
+      }))}
+      cards={Object.fromEntries(
+        onBoard.map((order) => [
+          order.id,
+          <OrderCard
+            key={order.id}
+            localId={localId}
+            order={order}
+            minutes={minutesSince(order.createdAt)}
+            time={clock.format(new Date(order.createdAt))}
+          />,
+        ]),
+      )}
+    />
   );
 }
 
@@ -145,15 +119,11 @@ function OrderCard({
   time: string;
 }) {
   const late = order.status === "RECEIVED" && minutes >= 5;
-  const primary = order.allowedTransitions.filter((to) => !DESTRUCTIVE.includes(to));
-  const destructive = order.allowedTransitions.filter((to) => DESTRUCTIVE.includes(to));
+  const closing = order.allowedTransitions.filter((to) => CLOSE_LABEL[to]);
   const customer = order.customer?.name ?? "Cliente";
 
   return (
-    <li
-      aria-label={`Pedido ${order.number} de ${customer}`}
-      className="grid gap-3 rounded-xl border bg-card p-4"
-    >
+    <div className="grid gap-3 rounded-xl border bg-card p-4">
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="font-display text-2xl leading-none">#{order.number}</p>
@@ -176,9 +146,10 @@ function OrderCard({
         </div>
       </div>
 
-      {STEP_LABEL[order.status] && (
+      {/* Aceptado por el agente pero todavía sin empezar: que la cocina lo vea. */}
+      {order.status === "ACCEPTED" && (
         <p className="text-xs font-semibold tracking-[0.08em] text-primary-ink uppercase">
-          {STEP_LABEL[order.status]}
+          Aceptado · sin empezar
         </p>
       )}
 
@@ -187,6 +158,7 @@ function OrderCard({
         {order.customer?.phone && (
           <a
             href={`tel:+${order.customer.phone}`}
+            draggable={false}
             className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground"
           >
             <Phone aria-hidden className="size-3.5" />+{order.customer.phone}
@@ -230,35 +202,24 @@ function OrderCard({
         <span className="font-display text-xl leading-none">{formatMoney(order.total)}</span>
       </div>
 
-      {order.allowedTransitions.length > 0 && (
-        <ActionForm action={transitionOrder} className="flex flex-wrap gap-2">
+      {closing.length > 0 && (
+        <ActionForm action={transitionOrder} className="-mb-1 flex justify-end">
           <HiddenFields values={{ localId, orderId: order.id }} />
-          {primary.map((to) => (
-            <SubmitButton
-              key={to}
-              name="to"
-              value={to}
-              size="sm"
-              className="h-9 flex-1 font-semibold"
-            >
-              {ACTION_LABEL[to]}
-            </SubmitButton>
-          ))}
-          {destructive.map((to) => (
+          {closing.map((to) => (
             <SubmitButton
               key={to}
               name="to"
               value={to}
               size="sm"
               variant="ghost"
-              className="h-9 text-muted-foreground hover:text-destructive"
-              confirm={`¿${ACTION_LABEL[to]} el pedido #${order.number} de ${customer}?`}
+              className="h-8 text-muted-foreground hover:text-destructive"
+              confirm={`¿${CLOSE_LABEL[to]} el pedido #${order.number} de ${customer}?`}
             >
-              {ACTION_LABEL[to]}
+              {CLOSE_LABEL[to]}
             </SubmitButton>
           ))}
         </ActionForm>
       )}
-    </li>
+    </div>
   );
 }

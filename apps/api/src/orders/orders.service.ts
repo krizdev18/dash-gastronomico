@@ -6,9 +6,12 @@ import {
 } from "@nestjs/common";
 import {
   allowedTransitions,
+  type BoardColumn,
   boardColumn,
   canTransition,
   type OrderStatus,
+  pathToColumn,
+  reachableColumns,
   startOfLocalDay,
 } from "@dash/core";
 import type { Prisma } from "@dash/db";
@@ -42,11 +45,12 @@ const boardSelect = {
 
 type BoardOrder = Prisma.OrderGetPayload<{ select: typeof boardSelect }>;
 
-/** Suma lo que el panel necesita para mostrar el pedido: su columna y qué botones ofrecer. */
+/** Suma lo que el panel necesita: su columna, a cuáles se puede arrastrar y qué acciones ofrecer. */
 function toBoardOrder(order: BoardOrder) {
   return {
     ...order,
     column: boardColumn(order.status),
+    reachableColumns: reachableColumns(order),
     allowedTransitions: allowedTransitions(order),
   };
 }
@@ -97,10 +101,7 @@ export class OrdersService {
     return { ...toBoardOrder(order), events: order.events };
   }
 
-  /**
-   * Cambia el estado de un pedido. Valida la transición con el core, y si alguien lo cambió
-   * mientras tanto (otra pestaña, otro empleado, el agente) responde 409 en lugar de pisarlo.
-   */
+  /** Cambia el estado de un pedido un paso (por ejemplo, rechazarlo o cancelarlo). */
   async transition(
     localId: string,
     id: string,
@@ -108,35 +109,72 @@ export class OrdersService {
     actor: { userId: string },
     note?: string,
   ) {
+    const order = await this.find(localId, id);
+    if (!canTransition(order, to)) {
+      throw new BadRequestException(`El pedido no puede pasar de ${order.status} a ${to}`);
+    }
+    await this.apply(localId, id, order.status, [to], actor, note);
+    return this.get(localId, id);
+  }
+
+  /**
+   * Lleva un pedido a una columna del tablero (lo que pasa al arrastrarlo). Puede ser más de un
+   * paso, por ejemplo de "Pendiente" a "Listo": se aplican juntos y cada uno queda en la historia.
+   */
+  async move(localId: string, id: string, column: BoardColumn, actor: { userId: string }) {
+    const order = await this.find(localId, id);
+    const path = pathToColumn(order, column);
+    if (!path) {
+      throw new BadRequestException(`El pedido no puede pasar de ${order.status} a ${column}`);
+    }
+    await this.apply(localId, id, order.status, path, actor);
+    return this.get(localId, id);
+  }
+
+  private async find(localId: string, id: string) {
     const order = await this.prisma.db.order.findUnique({
       where: { id, localId },
       select: { status: true, type: true },
     });
     if (!order) throw new NotFoundException("Pedido no encontrado");
-    if (!canTransition(order, to)) {
-      throw new BadRequestException(`El pedido no puede pasar de ${order.status} a ${to}`);
-    }
+    return order;
+  }
 
+  /**
+   * Aplica pasos ya validados por el core. Si alguien cambió el pedido mientras tanto (otra
+   * pestaña, otro empleado, el agente) responde 409 en lugar de pisarlo.
+   */
+  private async apply(
+    localId: string,
+    id: string,
+    from: OrderStatus,
+    path: OrderStatus[],
+    actor: { userId: string },
+    note?: string,
+  ) {
     await this.prisma.db.$transaction(async (tx) => {
       // Solo cambia si sigue en el estado que vimos: así dos cambios simultáneos no se pisan.
       const { count } = await tx.order.updateMany({
-        where: { id, localId, status: order.status },
-        data: { status: to },
+        where: { id, localId, status: from },
+        data: { status: path.at(-1)! },
       });
       if (count === 0) {
         throw new ConflictException("El pedido cambió mientras tanto. Actualizá y probá de nuevo.");
       }
-      await tx.orderEvent.create({
-        data: {
+      // Un milisegundo entre pasos: dentro de una transacción now() es el mismo para todos, y la
+      // historia se ordena por fecha.
+      const at = Date.now();
+      await tx.orderEvent.createMany({
+        data: path.map((to, i) => ({
           orderId: id,
-          fromStatus: order.status,
+          fromStatus: i === 0 ? from : path[i - 1]!,
           toStatus: to,
-          actor: "USER",
+          actor: "USER" as const,
           actorUserId: actor.userId,
           note,
-        },
+          createdAt: new Date(at + i),
+        })),
       });
     });
-    return this.get(localId, id);
   }
 }

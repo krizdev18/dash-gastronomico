@@ -1,4 +1,11 @@
-import { allowedTransitions, boardColumn, canTransition, isFinal } from "./order-status.js";
+import {
+  allowedTransitions,
+  boardColumn,
+  canTransition,
+  isFinal,
+  pathToColumn,
+  reachableColumns,
+} from "./order-status.js";
 
 describe("transiciones de estado", () => {
   it("un pedido nuevo se acepta o se rechaza", () => {
@@ -48,16 +55,59 @@ describe("transiciones de estado", () => {
 });
 
 describe("columnas del tablero", () => {
-  it("agrupa los estados en las 4 columnas y oculta los rechazados y cancelados", () => {
+  it("agrupa los estados en las 5 columnas y oculta los rechazados y cancelados", () => {
     expect(boardColumn("RECEIVED")).toBe("pending");
-    expect(["ACCEPTED", "PREPARING", "READY"].map((s) => boardColumn(s as "ACCEPTED"))).toEqual([
-      "preparing",
-      "preparing",
-      "preparing",
-    ]);
+    expect(boardColumn("ACCEPTED")).toBe("preparing");
+    expect(boardColumn("PREPARING")).toBe("preparing");
+    expect(boardColumn("READY")).toBe("ready");
     expect(boardColumn("ON_THE_WAY")).toBe("on_the_way");
     expect(boardColumn("DELIVERED")).toBe("delivered");
     expect(boardColumn("REJECTED")).toBeNull();
     expect(boardColumn("CANCELLED")).toBeNull();
+  });
+});
+
+describe("arrastrar entre columnas", () => {
+  it("soltar un pedido nuevo en preparación lo acepta y lo empieza a preparar", () => {
+    expect(pathToColumn({ status: "RECEIVED", type: "DELIVERY" }, "preparing")).toEqual([
+      "ACCEPTED",
+      "PREPARING",
+    ]);
+    // Uno ya aceptado (por ejemplo, por el agente) solo pasa a en preparación.
+    expect(pathToColumn({ status: "ACCEPTED", type: "DELIVERY" }, "preparing")).toEqual([
+      "PREPARING",
+    ]);
+  });
+
+  it("puede saltear columnas y registra cada paso", () => {
+    expect(pathToColumn({ status: "PREPARING", type: "DELIVERY" }, "delivered")).toEqual([
+      "READY",
+      "ON_THE_WAY",
+      "DELIVERED",
+    ]);
+    expect(pathToColumn({ status: "RECEIVED", type: "TAKEAWAY" }, "delivered")).toEqual([
+      "ACCEPTED",
+      "PREPARING",
+      "READY",
+      "DELIVERED",
+    ]);
+  });
+
+  it("no vuelve atrás, no se queda en el lugar y un retiro no va En camino", () => {
+    expect(pathToColumn({ status: "READY", type: "DELIVERY" }, "preparing")).toBeNull();
+    expect(pathToColumn({ status: "PREPARING", type: "DELIVERY" }, "preparing")).toBeNull();
+    expect(pathToColumn({ status: "READY", type: "TAKEAWAY" }, "on_the_way")).toBeNull();
+    expect(pathToColumn({ status: "DELIVERED", type: "DELIVERY" }, "delivered")).toBeNull();
+  });
+
+  it("indica a qué columnas se puede llevar cada pedido", () => {
+    expect(reachableColumns({ status: "RECEIVED", type: "DELIVERY" })).toEqual([
+      "preparing",
+      "ready",
+      "on_the_way",
+      "delivered",
+    ]);
+    expect(reachableColumns({ status: "READY", type: "TAKEAWAY" })).toEqual(["delivered"]);
+    expect(reachableColumns({ status: "DELIVERED", type: "TAKEAWAY" })).toEqual([]);
   });
 });

@@ -50,8 +50,9 @@ export function canTransition(
 /** Un pedido terminado ya no cambia. */
 export const isFinal = (status: OrderStatus) => TRANSITIONS[status].length === 0;
 
-/** Columnas del tablero del panel (como Porter: Pendiente, En preparación, En camino, Entregado). */
-export type BoardColumn = "pending" | "preparing" | "on_the_way" | "delivered";
+/** Columnas del tablero del panel, como una comanda: los pedidos se arrastran de una a otra. */
+export const BOARD_COLUMNS = ["pending", "preparing", "ready", "on_the_way", "delivered"] as const;
+export type BoardColumn = (typeof BOARD_COLUMNS)[number];
 
 /** Columna donde se muestra un pedido; los rechazados y cancelados no van al tablero. */
 export function boardColumn(status: OrderStatus): BoardColumn | null {
@@ -60,8 +61,9 @@ export function boardColumn(status: OrderStatus): BoardColumn | null {
       return "pending";
     case "ACCEPTED":
     case "PREPARING":
-    case "READY":
       return "preparing";
+    case "READY":
+      return "ready";
     case "ON_THE_WAY":
       return "on_the_way";
     case "DELIVERED":
@@ -69,4 +71,46 @@ export function boardColumn(status: OrderStatus): BoardColumn | null {
     default:
       return null;
   }
+}
+
+// Estado en el que queda un pedido al soltarlo en cada columna. Soltarlo en "En preparación"
+// lo acepta y lo pone en preparación de una vez: en la cocina, aceptar es empezar a cocinar.
+const COLUMN_STATUS: Record<BoardColumn, OrderStatus> = {
+  pending: "RECEIVED",
+  preparing: "PREPARING",
+  ready: "READY",
+  on_the_way: "ON_THE_WAY",
+  delivered: "DELIVERED",
+};
+
+const CLOSING: readonly OrderStatus[] = ["REJECTED", "CANCELLED"];
+
+/**
+ * Pasos para llevar un pedido a una columna del tablero, o `null` si no puede ir ahí.
+ * Solo avanza (nunca vuelve atrás) y puede saltear columnas: un retiro soltado en "Entregado"
+ * pasa por aceptado, en preparación y listo, y cada paso queda registrado. Rechazar y cancelar
+ * no se hacen arrastrando.
+ */
+export function pathToColumn(
+  order: { status: OrderStatus; type: OrderType },
+  column: BoardColumn,
+): OrderStatus[] | null {
+  const target = COLUMN_STATUS[column];
+  const path: OrderStatus[] = [];
+  let status = order.status;
+  while (status !== target) {
+    // El flujo es lineal: fuera de rechazar o cancelar, hay a lo sumo un paso posible.
+    const next = allowedTransitions({ status, type: order.type }).find(
+      (to) => !CLOSING.includes(to),
+    );
+    if (!next) return null;
+    path.push(next);
+    status = next;
+  }
+  return path.length > 0 ? path : null;
+}
+
+/** Columnas a las que se puede arrastrar un pedido. */
+export function reachableColumns(order: { status: OrderStatus; type: OrderType }): BoardColumn[] {
+  return BOARD_COLUMNS.filter((column) => pathToColumn(order, column) !== null);
 }
