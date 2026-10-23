@@ -98,3 +98,66 @@ export type Product = {
   position: number;
   optionGroups: OptionGroup[];
 };
+
+// ── Carta online (rutas públicas /menu/<slug>) ──
+
+export type CartaBranding = {
+  primaryColor?: string;
+  secondaryColor?: string;
+  backgroundColor?: string;
+  tagline?: string;
+  logoUrl?: string | null;
+  instagram?: string;
+  website?: string;
+};
+
+export type OpeningHours = { dayOfWeek: number; opensAt: string; closesAt: string };
+
+export type PublicProduct = {
+  id: string;
+  name: string;
+  description: string | null;
+  imageUrl: string | null;
+  price: string;
+  optionGroups: {
+    id: string;
+    name: string;
+    minSelect: number;
+    maxSelect: number;
+    options: { id: string; name: string; priceDelta: string }[];
+  }[];
+};
+
+/** GET /menu/:slug */
+export type PublicMenu = {
+  local: {
+    slug: string;
+    name: string;
+    whatsappPhone: string | null;
+    timezone: string;
+    branding: CartaBranding | null;
+    orderTypes: ("DELIVERY" | "TAKEAWAY" | "DINE_IN")[];
+    openingHours: OpeningHours[];
+  };
+  categories: { id: string | null; name: string; products: PublicProduct[] }[];
+};
+
+/** GET /menu/:slug/orders/:code: lo que ve el cliente de su pedido. */
+export type TrackedOrder = {
+  number: number;
+  type: "DELIVERY" | "TAKEAWAY" | "DINE_IN";
+  status: OrderStatus;
+  deliveryAddress: string | null;
+  notes: string | null;
+  total: string;
+  createdAt: string;
+  customerName: string | null;
+  items: {
+    productName: string;
+    quantity: number;
+    unitPrice: string;
+    options: { group: string; option: string; priceDelta: number }[];
+    notes: string | null;
+  }[];
+  events: { toStatus: OrderStatus; createdAt: string }[];
+};

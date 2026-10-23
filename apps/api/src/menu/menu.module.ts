@@ -8,20 +8,24 @@ import { ProductsController } from "./products.controller.js";
 import { ProductsService } from "./products.service.js";
 import { PublicMenuController } from "./public-menu.controller.js";
 import { PublicMenuService } from "./public-menu.service.js";
+import { PublicOrdersController } from "./public-orders.controller.js";
+import { PublicOrdersService } from "./public-orders.service.js";
 
-/** Carta del local: administración (por local) y lectura pública por slug. */
+/** Carta del local: administración (por local), lectura pública por slug y pedidos desde la carta. */
 @Module({
   controllers: [
     CategoriesController,
     ProductsController,
     OptionGroupsController,
     PublicMenuController,
+    PublicOrdersController,
   ],
   providers: [
     CategoriesService,
     ProductsService,
     OptionGroupsService,
     PublicMenuService,
+    PublicOrdersService,
     LocalAccessGuard,
   ],
 })

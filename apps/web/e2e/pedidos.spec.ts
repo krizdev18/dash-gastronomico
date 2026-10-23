@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { createTestOrder } from "./db";
+import { announcer, moveRightWithKeyboard } from "./board";
+import { createTestOrder } from "./orders";
 
 const PEDIDOS = "/panel/local-demo/pedidos";
 const unique = (label: string, browserName: string) => `${label} ${browserName} ${Date.now()}`;
@@ -7,10 +8,6 @@ const unique = (label: string, browserName: string) => `${label} ${browserName} 
 const column = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
 const card = (page: Page, customer: string) =>
   page.getByRole("listitem", { name: new RegExp(`de ${customer}$`) });
-
-// Los avisos del tablero para lectores de pantalla ("Moviendo…", "Sobre Listo."). Los tests los
-// esperan para no ir más rápido que la página cuando la máquina está cargada.
-const announcer = (page: Page) => page.getByRole("status");
 
 /**
  * Arrastra una tarjeta con el mouse hasta otra columna, como lo haría una persona: aprieta, se
@@ -96,14 +93,7 @@ test("con el teclado: espacio levanta el pedido, flechas eligen columna y espaci
   await createTestOrder(customer);
   await page.goto(PEDIDOS);
 
-  const order = card(page, customer);
-  await expect(order).toHaveAttribute("aria-roledescription", "pedido arrastrable");
-  await order.focus();
-  await page.keyboard.press("Space");
-  await expect(announcer(page)).toContainText("Moviendo");
-  await page.keyboard.press("ArrowRight");
-  await expect(announcer(page)).toContainText("Sobre En preparación.");
-  await page.keyboard.press("Space");
+  await moveRightWithKeyboard(page, card(page, customer), "En preparación");
   await expect(column(page, "En preparación").getByText(customer)).toBeVisible();
 });
 

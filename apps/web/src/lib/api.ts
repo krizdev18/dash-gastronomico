@@ -61,3 +61,14 @@ export async function apiGet<T>(path: string): Promise<T> {
   if (result.error.status === 404) notFound();
   throw new Error(`La API respondió ${result.error.status} en ${path}: ${result.error.message}`);
 }
+
+/**
+ * Para las páginas públicas (la carta y el seguimiento): no manda la sesión, así la respuesta es la
+ * misma para todos. Un 404 muestra "no encontrado".
+ */
+export async function publicApiGet<T>(path: string): Promise<T> {
+  const res = await fetch(`${API_URL}${path}`);
+  if (res.status === 404) notFound();
+  if (!res.ok) throw new Error(`La API respondió ${res.status} en ${path}`);
+  return (await res.json()) as T;
+}
