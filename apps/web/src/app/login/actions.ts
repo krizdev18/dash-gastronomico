@@ -34,7 +34,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
 async function homeFor(token: string) {
   const me = await apiFetch<Me>("/auth/me", { token });
   const memberships = me.ok ? me.data.memberships : [];
-  return memberships.length === 1 ? `/panel/${memberships[0]!.localId}/carta` : "/panel";
+  return memberships.length === 1 ? `/panel/${memberships[0]!.localId}/pedidos` : "/panel";
 }
 
 export async function logout() {

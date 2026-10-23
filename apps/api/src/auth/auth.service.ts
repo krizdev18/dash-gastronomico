@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { Injectable } from "@nestjs/common";
-import { hashPassword, verifyPassword, type Role } from "@dash/db";
+import { hashPassword, needsRehash, verifyPassword, type Role } from "@dash/db";
 import { PrismaService } from "../prisma.service.js";
 
 const SESSION_DAYS = 30;
@@ -57,10 +57,12 @@ export class AuthService {
 
     const token = randomBytes(32).toString("base64url");
     const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
+    // Si la contraseña se guardó con parámetros viejos, se aprovecha que la tenemos para actualizarla.
+    const passwordHash = needsRehash(user.passwordHash) ? await hashPassword(password) : undefined;
     await this.prisma.db.$transaction([
       this.prisma.db.user.update({
         where: { id: user.id },
-        data: { failedLogins: 0, lockedUntil: null },
+        data: { failedLogins: 0, lockedUntil: null, passwordHash },
       }),
       this.prisma.db.session.create({
         data: { tokenHash: hashToken(token), userId: user.id, expiresAt },

@@ -5,6 +5,7 @@ import { useParams, usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const sections = [
+  { href: "pedidos", label: "Pedidos" },
   { href: "carta", label: "Carta" },
   { href: "opciones", label: "Opciones" },
 ];

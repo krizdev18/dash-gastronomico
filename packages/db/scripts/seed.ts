@@ -265,96 +265,6 @@ try {
     }
   }
 
-  // ── Clientes y pedidos ──
-  const ana = await prisma.customer.create({
-    data: {
-      localId,
-      phone: "5491122223333",
-      name: "Ana",
-      address: "Av. Díaz Vélez 4800, Caballito",
-    },
-  });
-  const juan = await prisma.customer.create({
-    data: { localId, phone: "5491144445555", name: "Juan" },
-  });
-
-  type SeedItem = {
-    product: string;
-    quantity: number;
-    options?: { group: string; option: string; priceDelta: number }[];
-  };
-  type SeedOrder = {
-    customerId: string;
-    type: OrderType;
-    status: OrderStatus;
-    source: OrderSource;
-    deliveryAddress?: string;
-    items: SeedItem[];
-  };
-
-  const orders: SeedOrder[] = [
-    {
-      customerId: ana.id,
-      type: "DELIVERY",
-      status: "PREPARING",
-      source: "WHATSAPP",
-      deliveryAddress: ana.address ?? undefined,
-      items: [
-        {
-          product: "Latte",
-          quantity: 2,
-          options: [
-            { group: "Tamaño", option: "Grande", priceDelta: 1200 },
-            { group: "Leche", option: "De avena", priceDelta: 900 },
-          ],
-        },
-        { product: "Torta Vasca", quantity: 1 },
-      ],
-    },
-    {
-      customerId: juan.id,
-      type: "TAKEAWAY",
-      status: "RECEIVED",
-      source: "MENU",
-      items: [
-        { product: "Bun de Pollo Crispy", quantity: 1 },
-        {
-          product: "Flat White",
-          quantity: 1,
-          options: [{ group: "Leche", option: "Entera", priceDelta: 0 }],
-        },
-      ],
-    },
-    {
-      customerId: ana.id,
-      type: "DELIVERY",
-      status: "DELIVERED",
-      source: "WHATSAPP",
-      deliveryAddress: ana.address ?? undefined,
-      items: [
-        {
-          product: "Colombia Antioquia ¼ kg",
-          quantity: 1,
-          options: [{ group: "Molienda", option: "Molido para filtro", priceDelta: 0 }],
-        },
-        { product: "Medialuna de Manteca", quantity: 2 },
-      ],
-    },
-  ];
-
-  for (const [i, { items, ...order }] of orders.entries()) {
-    // El precio unitario es el base más lo que suman las opciones; el total sale de los ítems.
-    const lines = items.map(({ product, quantity, options = [] }) => {
-      const { id, price } = products.get(product)!;
-      const unitPrice = price + options.reduce((sum, o) => sum + o.priceDelta, 0);
-      return { productId: id, productName: product, unitPrice, quantity, options };
-    });
-    const total = lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
-    await prisma.order.create({
-      data: { ...order, localId, number: i + 1, total, items: { create: lines } },
-    });
-  }
-
   // ── Administrador ──
   // Se recrea la contraseña en cada seed; las sesiones abiertas se cierran.
   const passwordHash = await hashPassword(adminPassword);
@@ -365,6 +275,178 @@ try {
   });
   await prisma.session.deleteMany({ where: { userId: admin.id } });
   await prisma.membership.create({ data: { userId: admin.id, localId, role: "OWNER" } });
+
+  // ── Clientes ──
+  const customer = (phone: string, name: string, address?: string) =>
+    prisma.customer.create({ data: { localId, phone, name, address } });
+  const ana = await customer("5491122223333", "Ana", "Av. Díaz Vélez 4800, Caballito");
+  const juan = await customer("5491144445555", "Juan");
+  const lucia = await customer("5491155556666", "Lucía", "Acoyte 120, 3B, Caballito");
+  const martin = await customer("5491166667777", "Martín");
+  const sofia = await customer("5491177778888", "Sofía", "Rojas 455, Caballito");
+
+  // ── Pedidos: uno en cada momento del tablero, con horarios relativos a ahora ──
+  type SeedItem = {
+    product: string;
+    quantity: number;
+    options?: { group: string; option: string; priceDelta: number }[];
+    notes?: string;
+  };
+  type SeedOrder = {
+    customer: { id: string; address: string | null };
+    type: OrderType;
+    source: OrderSource;
+    /** Estados por los que pasó, en orden; el último es el actual. */
+    path: OrderStatus[];
+    minutesAgo: number;
+    notes?: string;
+    items: SeedItem[];
+  };
+
+  const latteGrandeAvena = {
+    product: "Latte",
+    quantity: 2,
+    options: [
+      { group: "Tamaño", option: "Grande", priceDelta: 1200 },
+      { group: "Leche", option: "De avena", priceDelta: 900 },
+    ],
+  };
+
+  // Del más viejo al más nuevo: así los números (#1, #2…) siguen el orden de llegada.
+  const orders: SeedOrder[] = [
+    {
+      customer: ana,
+      type: "DELIVERY",
+      source: "WHATSAPP",
+      path: ["RECEIVED", "ACCEPTED", "PREPARING", "READY", "ON_THE_WAY", "DELIVERED"],
+      minutesAgo: 80,
+      items: [
+        {
+          product: "Colombia Antioquia ¼ kg",
+          quantity: 1,
+          options: [{ group: "Molienda", option: "Molido para filtro", priceDelta: 0 }],
+        },
+        { product: "Medialuna de Manteca", quantity: 2 },
+      ],
+    },
+    {
+      customer: sofia,
+      type: "DELIVERY",
+      source: "WHATSAPP",
+      path: ["RECEIVED", "ACCEPTED", "PREPARING", "READY", "ON_THE_WAY"],
+      minutesAgo: 35,
+      items: [
+        { product: "Matilda de Chocolate", quantity: 1 },
+        { ...latteGrandeAvena, quantity: 1 },
+      ],
+    },
+    {
+      customer: martin,
+      type: "TAKEAWAY",
+      source: "STAFF",
+      path: ["RECEIVED", "ACCEPTED", "PREPARING", "READY"],
+      minutesAgo: 22,
+      items: [
+        { product: "Medialuna de Manteca", quantity: 6 },
+        {
+          product: "Filtrado Origami",
+          quantity: 2,
+          options: [{ group: "Tamaño", option: "Chico", priceDelta: 0 }],
+        },
+      ],
+    },
+    {
+      customer: lucia,
+      type: "DELIVERY",
+      source: "WHATSAPP",
+      path: ["RECEIVED", "ACCEPTED", "PREPARING"],
+      minutesAgo: 14,
+      notes: "Tocar timbre 3B",
+      items: [
+        {
+          product: "Avocado Toast con Huevo",
+          quantity: 1,
+          options: [{ group: "Agregados", option: "Panceta", priceDelta: 2000 }],
+          notes: "Huevo bien cocido",
+        },
+        {
+          product: "Capuccino",
+          quantity: 1,
+          options: [
+            { group: "Tamaño", option: "Grande", priceDelta: 1200 },
+            { group: "Leche", option: "Entera", priceDelta: 0 },
+          ],
+        },
+      ],
+    },
+    {
+      customer: juan,
+      type: "TAKEAWAY",
+      source: "MENU",
+      path: ["RECEIVED"],
+      minutesAgo: 5,
+      items: [
+        { product: "Bun de Pollo Crispy", quantity: 1 },
+        {
+          product: "Flat White",
+          quantity: 1,
+          options: [{ group: "Leche", option: "Entera", priceDelta: 0 }],
+        },
+      ],
+    },
+    {
+      customer: ana,
+      type: "DELIVERY",
+      source: "WHATSAPP",
+      path: ["RECEIVED"],
+      minutesAgo: 2,
+      items: [latteGrandeAvena, { product: "Torta Vasca", quantity: 1 }],
+    },
+  ];
+
+  // Quién crea el pedido según el canal; los cambios siguientes los hace el local desde el panel.
+  const creator = { WHATSAPP: "AI", MENU: "CUSTOMER", STAFF: "USER" } as const;
+  const now = Date.now();
+
+  for (const [i, { customer, items, path, minutesAgo, ...order }] of orders.entries()) {
+    // El precio unitario es el base más lo que suman las opciones; el total sale de los ítems.
+    const lines = items.map(({ product, quantity, options = [], notes }) => {
+      const { id, price } = products.get(product)!;
+      const unitPrice = price + options.reduce((sum, o) => sum + o.priceDelta, 0);
+      return { productId: id, productName: product, unitPrice, quantity, options, notes };
+    });
+    const total = lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
+
+    // Los cambios de estado se reparten entre que entró el pedido y hace un minuto.
+    const createdAt = new Date(now - minutesAgo * 60_000);
+    const step = path.length > 1 ? ((minutesAgo - 1) * 60_000) / (path.length - 1) : 0;
+    const times = path.map((_, k) => new Date(createdAt.getTime() + k * step));
+    const status = path.at(-1)!;
+
+    await prisma.order.create({
+      data: {
+        ...order,
+        localId,
+        number: i + 1,
+        customerId: customer.id,
+        deliveryAddress: order.type === "DELIVERY" ? customer.address : null,
+        status,
+        total,
+        createdAt,
+        updatedAt: times.at(-1),
+        items: { create: lines },
+        events: {
+          create: path.map((toStatus, k) => ({
+            fromStatus: k === 0 ? null : path[k - 1],
+            toStatus,
+            actor: k === 0 ? creator[order.source] : "USER",
+            actorUserId: k === 0 && order.source !== "STAFF" ? null : admin.id,
+            createdAt: times[k],
+          })),
+        },
+      },
+    });
+  }
 
   console.log(
     `Seed OK: local "${local.name}" (/carta/${SLUG}) con ${products.size} productos y ${orders.length} pedidos.`,

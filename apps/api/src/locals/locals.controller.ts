@@ -21,6 +21,7 @@ export class LocalsController {
         modules: true,
         orderTypes: true,
         branding: true,
+        timezone: true,
       },
     });
   }

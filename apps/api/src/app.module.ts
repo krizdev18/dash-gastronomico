@@ -7,6 +7,7 @@ import { AuthModule } from "./auth/auth.module.js";
 import { PrismaExceptionFilter } from "./common/prisma-exception.filter.js";
 import { LocalsModule } from "./locals/locals.module.js";
 import { MenuModule } from "./menu/menu.module.js";
+import { OrdersModule } from "./orders/orders.module.js";
 import { PrismaModule } from "./prisma.module.js";
 
 @Module({
@@ -17,6 +18,7 @@ import { PrismaModule } from "./prisma.module.js";
     AuthModule,
     LocalsModule,
     MenuModule,
+    OrdersModule,
   ],
   controllers: [AppController],
   providers: [AppService, { provide: APP_FILTER, useClass: PrismaExceptionFilter }],

@@ -9,6 +9,6 @@ setup("iniciar sesión como administrador de Kaidō", async ({ page }) => {
   await page.getByRole("textbox", { name: "Email" }).fill(ADMIN.email);
   await page.getByLabel("Contraseña").fill(ADMIN.password);
   await page.getByRole("button", { name: "Ingresar" }).click();
-  await expect(page).toHaveURL("/panel/local-demo/carta");
+  await expect(page).toHaveURL("/panel/local-demo/pedidos");
   await page.context().storageState({ path: STORAGE_STATE });
 });

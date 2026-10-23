@@ -20,7 +20,7 @@ export default function PanelHome() {
 
 async function LocalPicker() {
   const me = await apiGet<Me>("/auth/me");
-  if (me.memberships.length === 1) redirect(`/panel/${me.memberships[0]!.localId}/carta`);
+  if (me.memberships.length === 1) redirect(`/panel/${me.memberships[0]!.localId}/pedidos`);
 
   return (
     <div className="grid gap-6">
@@ -36,7 +36,7 @@ async function LocalPicker() {
           {me.memberships.map(({ localId, local }) => (
             <li key={localId}>
               <Link
-                href={`/panel/${localId}/carta`}
+                href={`/panel/${localId}/pedidos`}
                 className="flex items-center justify-between rounded-2xl border bg-card p-5 transition-colors hover:border-primary"
               >
                 <span className="font-semibold">{local.name}</span>

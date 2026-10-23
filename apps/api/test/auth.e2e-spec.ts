@@ -58,6 +58,28 @@ describe("Login (e2e)", () => {
     expect(me.body.passwordHash).toBeUndefined();
   });
 
+  it("una contraseña guardada con parámetros viejos sigue sirviendo y se actualiza al entrar", async () => {
+    const { email, user } = await createOwner();
+    // Hash con los parámetros anteriores (N=2^17, r=8, p=1), como el de la demo publicada.
+    const { scryptSync, randomBytes } = await import("node:crypto");
+    const salt = randomBytes(16);
+    const old = scryptSync(password, salt, 64, {
+      N: 2 ** 17,
+      r: 8,
+      p: 1,
+      maxmem: 256 * 2 ** 17 * 8,
+    });
+    const oldHash = ["scrypt", 2 ** 17, 8, 1, salt.toString("base64"), old.toString("base64")].join(
+      "$",
+    );
+    await db.user.update({ where: { id: user.id }, data: { passwordHash: oldHash } });
+
+    await login(email);
+    const updated = await db.user.findUniqueOrThrow({ where: { id: user.id } });
+    expect(updated.passwordHash.startsWith("scrypt$32768$8$3$")).toBe(true);
+    await login(email); // y con el hash nuevo también entra
+  });
+
   it("rechaza contraseña incorrecta y email inexistente con el mismo mensaje", async () => {
     const { email } = await createOwner();
     const wrong = await api().post("/auth/login").send({ email, password: "otra" }).expect(401);

@@ -6,6 +6,7 @@ export type Local = {
   name: string;
   active: boolean;
   whatsappPhone: string | null;
+  timezone: string;
   /** Identidad visual de cada local. Todos los campos son opcionales. */
   branding: {
     primaryColor?: string;
@@ -16,6 +17,40 @@ export type Local = {
 };
 
 export type Role = "OWNER" | "MANAGER" | "CASHIER" | "KITCHEN";
+
+export type OrderStatus =
+  | "RECEIVED"
+  | "ACCEPTED"
+  | "PREPARING"
+  | "READY"
+  | "ON_THE_WAY"
+  | "DELIVERED"
+  | "REJECTED"
+  | "CANCELLED";
+export type BoardColumn = "pending" | "preparing" | "on_the_way" | "delivered";
+
+/** Pedido del tablero (GET /locals/:id/orders). La columna y las acciones las calcula la API con @dash/core. */
+export type BoardOrder = {
+  id: string;
+  number: number;
+  type: "DELIVERY" | "TAKEAWAY" | "DINE_IN";
+  status: OrderStatus;
+  source: "WHATSAPP" | "MENU" | "STAFF";
+  deliveryAddress: string | null;
+  notes: string | null;
+  total: string;
+  createdAt: string;
+  customer: { name: string | null; phone: string } | null;
+  items: {
+    productName: string;
+    quantity: number;
+    unitPrice: string;
+    options: { group: string; option: string; priceDelta: number }[];
+    notes: string | null;
+  }[];
+  column: BoardColumn | null;
+  allowedTransitions: OrderStatus[];
+};
 
 /** Usuario con sesión, con los locales a los que puede entrar (GET /auth/me). */
 export type Me = {

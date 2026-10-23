@@ -8,9 +8,12 @@ const scryptAsync = promisify(scrypt) as (
   options: { N: number; r: number; p: number; maxmem: number },
 ) => Promise<Buffer>;
 
-// Parámetros de scrypt recomendados por OWASP (N=2^17, r=8, p=1). Quedan guardados en cada
-// hash, así se pueden endurecer más adelante sin invalidar las contraseñas existentes.
-const PARAMS = { N: 2 ** 17, r: 8, p: 1 };
+// Parámetros de scrypt de la lista de OWASP. N=2^15, r=8, p=3 es equivalente en seguridad a
+// N=2^17, r=8, p=1, pero usa 32 MB por hash en vez de 128 MB: con varios logins a la vez
+// (o en una función serverless) la variante de 128 MB se quedaba sin memoria.
+// Los parámetros quedan guardados en cada hash: los viejos siguen validando y se actualizan
+// en el próximo ingreso (ver needsRehash).
+const PARAMS = { N: 2 ** 15, r: 8, p: 3 };
 const KEY_LENGTH = 64;
 const maxmem = (N: number, r: number) => 256 * N * r; // memoria que necesita scrypt, con margen
 
@@ -42,4 +45,15 @@ export async function verifyPassword(password: string, stored: string): Promise<
     maxmem: maxmem(params.N, params.r),
   });
   return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+
+/** True si el hash usa parámetros distintos de los actuales y conviene recalcularlo. */
+export function needsRehash(stored: string): boolean {
+  const [algorithm, n, r, p] = stored.split("$");
+  return (
+    algorithm !== "scrypt" ||
+    Number(n) !== PARAMS.N ||
+    Number(r) !== PARAMS.r ||
+    Number(p) !== PARAMS.p
+  );
 }

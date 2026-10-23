@@ -224,6 +224,20 @@ export async function setOptionAvailable(formData: FormData) {
   revalidatePanel();
 }
 
+// ── Pedidos ──
+
+/**
+ * Campos ocultos: localId, orderId. El botón que se toca manda `to` (el estado nuevo).
+ * La API valida la transición con @dash/core; si otro la cambió antes, devuelve el aviso.
+ */
+export async function transitionOrder(_prev: FormState, formData: FormData): Promise<FormState> {
+  const path = `/locals/${idFrom(formData, "localId")}/orders/${idFrom(formData, "orderId")}/transition`;
+  const result = await apiFetch(path, { method: "POST", body: { to: text(formData, "to") } });
+  // Siempre se refresca: si hubo un conflicto, el tablero muestra el estado real.
+  revalidatePanel();
+  return result.ok ? null : { error: result.error.message };
+}
+
 /** Campos ocultos: localId, groupId, optionId. */
 export async function deleteOption(formData: FormData) {
   await apiFetch(`${groupPath(formData)}/options/${idFrom(formData, "optionId")}`, {
