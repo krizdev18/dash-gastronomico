@@ -1,0 +1,16 @@
+# Lo que la CLI de Vercel no sube: caches y builds locales (Vercel compila de cero) y secretos.
+node_modules
+**/node_modules
+.turbo
+**/.turbo
+**/.next
+**/dist
+**/coverage
+**/test-results
+**/playwright-report
+packages/db/src/generated
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example

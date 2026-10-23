@@ -27,6 +27,15 @@ describe("Carta (e2e)", () => {
     db.local.create({ data: { slug: `local-${randomUUID()}`, name: "Local de prueba", ...data } });
   const api = () => request(app.getHttpServer());
 
+  describe("local", () => {
+    it("devuelve los datos del local para el panel", async () => {
+      const local = await createLocal();
+      const res = await api().get(`/locals/${local.id}`).expect(200);
+      expect(res.body).toMatchObject({ id: local.id, slug: local.slug, name: local.name });
+      await api().get("/locals/no-existe").expect(404);
+    });
+  });
+
   describe("categorías", () => {
     it("crea, lista, edita y borra", async () => {
       const { id: localId } = await createLocal();

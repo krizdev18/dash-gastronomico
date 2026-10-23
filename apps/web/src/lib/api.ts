@@ -1,0 +1,45 @@
+import { notFound } from "next/navigation";
+
+// Cliente de la API de A Punto. Se usa solo del lado del servidor (Server Components y Server Actions).
+const API_URL = process.env.API_URL ?? "http://localhost:3001";
+
+export type ApiError = {
+  status: number;
+  message: string;
+  issues?: { path: string; message: string }[];
+};
+export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiError };
+
+export async function apiFetch<T>(
+  path: string,
+  { method = "GET", body }: { method?: string; body?: unknown } = {},
+): Promise<ApiResult<T>> {
+  const res = await fetch(`${API_URL}${path}`, {
+    method,
+    headers: body === undefined ? undefined : { "content-type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (res.status === 204) return { ok: true, data: undefined as T };
+
+  // Si en el puerto de la API responde otro programa (pasa en local), llega HTML en vez de JSON:
+  // mejor un error claro que seguir con datos vacíos.
+  if (res.ok && !res.headers.get("content-type")?.includes("application/json")) {
+    throw new Error(
+      `${API_URL}${path} respondió algo que no es la API (${res.headers.get("content-type") ?? "sin tipo"}). ¿Hay otro programa usando ese puerto?`,
+    );
+  }
+  const json = await res.json().catch(() => null);
+  if (!res.ok) {
+    const message = typeof json?.message === "string" ? json.message : "Error inesperado de la API";
+    return { ok: false, error: { status: res.status, message, issues: json?.issues } };
+  }
+  return { ok: true, data: json as T };
+}
+
+/** Para lecturas: un 404 muestra la página de "no encontrado"; cualquier otro error va al error.tsx. */
+export async function apiGet<T>(path: string): Promise<T> {
+  const result = await apiFetch<T>(path);
+  if (result.ok) return result.data;
+  if (result.error.status === 404) notFound();
+  throw new Error(`La API respondió ${result.error.status} en ${path}: ${result.error.message}`);
+}

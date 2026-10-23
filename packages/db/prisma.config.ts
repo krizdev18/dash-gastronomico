@@ -7,5 +7,7 @@ if (existsSync("../../.env")) process.loadEnvFile("../../.env");
 export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: { path: "prisma/migrations", seed: "tsx scripts/seed.ts" },
-  datasource: { url: env("DATABASE_URL") },
+  // `prisma generate` no necesita la base: en el build de Vercel no hay DATABASE_URL.
+  // Migraciones y seed sí la necesitan, y ahí sigue siendo obligatoria.
+  ...(process.env.DATABASE_URL && { datasource: { url: env("DATABASE_URL") } }),
 });

@@ -1,0 +1,233 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { type ApiError, apiFetch } from "@/lib/api";
+import { parseMoney } from "@/lib/menu-format";
+
+// Acciones del panel. Cada una llama a la API, que valida los datos y aísla cada local.
+// Todavía no hay login: cuando lo haya, cada acción tiene que verificar la sesión antes de llamar a la API.
+//
+// Las acciones que se repiten por fila (un botón por producto u opción) reciben los ids como campos
+// ocultos del formulario, en vez de con `.bind`: Next cifra los argumentos de cada acción atada, y con
+// decenas de filas eso agregaba más de un segundo a cada carga de la carta.
+
+export type FormState = {
+  error?: string;
+  fieldErrors?: Record<string, string>;
+  /** Lo que se envió, para no vaciar el formulario cuando hay un error. */
+  values?: Record<string, string[]>;
+} | null;
+
+const text = (formData: FormData, key: string) => String(formData.get(key) ?? "").trim();
+const optionalText = (formData: FormData, key: string) => text(formData, key) || null;
+/** Id que llega en un campo oculto; se codifica porque va dentro de la URL de la API. */
+const idFrom = (formData: FormData, key: string) => encodeURIComponent(text(formData, key));
+const optionalInt = (formData: FormData, key: string) => {
+  const value = text(formData, key);
+  return value === "" ? null : Number(value);
+};
+
+function valuesOf(formData: FormData): Record<string, string[]> {
+  const values: Record<string, string[]> = {};
+  for (const [key, value] of formData) {
+    if (typeof value === "string" && !key.startsWith("$")) (values[key] ??= []).push(value);
+  }
+  return values;
+}
+
+function failure(error: ApiError, formData: FormData): FormState {
+  const fieldErrors = Object.fromEntries(
+    (error.issues ?? []).map((issue) => [issue.path, issue.message]),
+  );
+  return {
+    error: error.issues?.length ? "Revisá los campos marcados." : error.message,
+    fieldErrors,
+    values: valuesOf(formData),
+  };
+}
+
+const cartaPath = (localId: string) => `/panel/${localId}/carta`;
+
+/**
+ * Invalida todas las páginas del panel. Next conserva ocultas las páginas visitadas (Activity):
+ * sin esto, después de crear o editar se podía volver a una carta o a un formulario con datos viejos.
+ */
+const revalidatePanel = () => revalidatePath("/panel/[localId]", "layout");
+
+// ── Categorías ──
+
+export async function createCategory(
+  localId: string,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const result = await apiFetch(`/locals/${localId}/categories`, {
+    method: "POST",
+    body: { name: text(formData, "name") },
+  });
+  if (!result.ok) return failure(result.error, formData);
+  revalidatePanel();
+  return null;
+}
+
+/** Campos ocultos: localId, categoryId. */
+export async function renameCategory(_prev: FormState, formData: FormData): Promise<FormState> {
+  const path = `/locals/${idFrom(formData, "localId")}/categories/${idFrom(formData, "categoryId")}`;
+  const result = await apiFetch(path, { method: "PATCH", body: { name: text(formData, "name") } });
+  if (!result.ok) return failure(result.error, formData);
+  revalidatePanel();
+  return null;
+}
+
+/** Campos ocultos: localId, categoryId. */
+export async function deleteCategory(formData: FormData) {
+  const path = `/locals/${idFrom(formData, "localId")}/categories/${idFrom(formData, "categoryId")}`;
+  await apiFetch(path, { method: "DELETE" });
+  revalidatePanel();
+}
+
+// ── Productos ──
+
+function productBody(formData: FormData) {
+  return {
+    name: text(formData, "name"),
+    description: optionalText(formData, "description"),
+    price: parseMoney(text(formData, "price")),
+    categoryId: optionalText(formData, "categoryId"),
+    stock: optionalInt(formData, "stock"),
+    available: formData.get("available") === "on",
+    optionGroupIds: formData.getAll("optionGroupIds").map(String),
+  };
+}
+
+async function saveProduct(
+  localId: string,
+  productId: string | null,
+  formData: FormData,
+): Promise<FormState> {
+  const body = productBody(formData);
+  if (Number.isNaN(body.price)) {
+    return {
+      error: "Revisá los campos marcados.",
+      fieldErrors: { price: "Ingresá un precio válido, por ejemplo 9.500" },
+      values: valuesOf(formData),
+    };
+  }
+  const result = productId
+    ? await apiFetch(`/locals/${localId}/products/${productId}`, { method: "PATCH", body })
+    : await apiFetch(`/locals/${localId}/products`, { method: "POST", body });
+  if (!result.ok) return failure(result.error, formData);
+  revalidatePanel();
+  redirect(cartaPath(localId));
+}
+
+export async function createProduct(localId: string, _prev: FormState, formData: FormData) {
+  return saveProduct(localId, null, formData);
+}
+
+export async function updateProduct(
+  localId: string,
+  productId: string,
+  _prev: FormState,
+  formData: FormData,
+) {
+  return saveProduct(localId, productId, formData);
+}
+
+/** Campos ocultos: localId, productId, available ("true" o "false"). */
+export async function setProductAvailable(formData: FormData) {
+  const path = `/locals/${idFrom(formData, "localId")}/products/${idFrom(formData, "productId")}`;
+  await apiFetch(path, {
+    method: "PATCH",
+    body: { available: text(formData, "available") === "true" },
+  });
+  revalidatePanel();
+}
+
+export async function deleteProduct(localId: string, productId: string) {
+  await apiFetch(`/locals/${localId}/products/${productId}`, { method: "DELETE" });
+  revalidatePanel();
+  redirect(cartaPath(localId));
+}
+
+// ── Grupos de opciones ──
+
+function optionGroupBody(formData: FormData) {
+  return {
+    name: text(formData, "name"),
+    minSelect: Number(text(formData, "minSelect")),
+    maxSelect: Number(text(formData, "maxSelect")),
+  };
+}
+
+export async function createOptionGroup(
+  localId: string,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const result = await apiFetch(`/locals/${localId}/option-groups`, {
+    method: "POST",
+    body: optionGroupBody(formData),
+  });
+  if (!result.ok) return failure(result.error, formData);
+  revalidatePanel();
+  return null;
+}
+
+const groupPath = (formData: FormData) =>
+  `/locals/${idFrom(formData, "localId")}/option-groups/${idFrom(formData, "groupId")}`;
+
+/** Campos ocultos: localId, groupId. */
+export async function updateOptionGroup(_prev: FormState, formData: FormData): Promise<FormState> {
+  const result = await apiFetch(groupPath(formData), {
+    method: "PATCH",
+    body: optionGroupBody(formData),
+  });
+  if (!result.ok) return failure(result.error, formData);
+  revalidatePanel();
+  return null;
+}
+
+/** Campos ocultos: localId, groupId. */
+export async function deleteOptionGroup(formData: FormData) {
+  await apiFetch(groupPath(formData), { method: "DELETE" });
+  revalidatePanel();
+}
+
+/** Campos ocultos: localId, groupId. */
+export async function addOption(_prev: FormState, formData: FormData): Promise<FormState> {
+  const rawDelta = text(formData, "priceDelta");
+  const priceDelta = rawDelta === "" ? 0 : parseMoney(rawDelta);
+  if (Number.isNaN(priceDelta)) {
+    return {
+      error: "Revisá los campos marcados.",
+      fieldErrors: { priceDelta: "Ingresá un monto válido" },
+      values: valuesOf(formData),
+    };
+  }
+  const result = await apiFetch(`${groupPath(formData)}/options`, {
+    method: "POST",
+    body: { name: text(formData, "name"), priceDelta },
+  });
+  if (!result.ok) return failure(result.error, formData);
+  revalidatePanel();
+  return null;
+}
+
+/** Campos ocultos: localId, groupId, optionId, available ("true" o "false"). */
+export async function setOptionAvailable(formData: FormData) {
+  await apiFetch(`${groupPath(formData)}/options/${idFrom(formData, "optionId")}`, {
+    method: "PATCH",
+    body: { available: text(formData, "available") === "true" },
+  });
+  revalidatePanel();
+}
+
+/** Campos ocultos: localId, groupId, optionId. */
+export async function deleteOption(formData: FormData) {
+  await apiFetch(`${groupPath(formData)}/options/${idFrom(formData, "optionId")}`, {
+    method: "DELETE",
+  });
+  revalidatePanel();
+}

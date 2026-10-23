@@ -42,6 +42,7 @@ Comprobar que todo responde:
 - API: http://localhost:3001/health → `{"status":"ok","db":"ok"}`
 - Worker: en la consola aparece `Worker listo (Redis OK, ...)`
 - Base de datos: `pnpm db:check`
+- Panel del local demo, Kaidō Café (después de `pnpm db:seed`): http://localhost:3000/panel/local-demo/carta
 
 ## Scripts
 
@@ -54,7 +55,7 @@ Comprobar que todo responde:
 | `pnpm test:e2e`   | E2E: API contra Postgres en Docker (Testcontainers) y web con Playwright |
 | `pnpm db:migrate` | Crea y aplica migraciones (`prisma migrate dev`)                         |
 | `pnpm db:push`    | Aplica el esquema sin crear migración (prototipos)                       |
-| `pnpm db:seed`    | Carga el local demo `pizzeria-demo` (idempotente)                        |
+| `pnpm db:seed`    | Carga el local demo Kaidō Café (idempotente; precios en parte estimados) |
 | `pnpm db:studio`  | Abre Prisma Studio                                                       |
 | `pnpm db:check`   | Verifica la conexión a Postgres                                          |
 
@@ -75,3 +76,19 @@ cloudflared tunnel --url http://localhost:3001
 ## Claves y secretos
 
 Las claves de API van **solo** en `.env`, que no se versiona. `.env.example` lista las variables necesarias, siempre vacías.
+
+## Tests E2E de la web
+
+`pnpm test:e2e` compila la web y la levanta con `next start`, porque `next dev` se satura con tres navegadores en paralelo. Si ya tenés `pnpm dev` corriendo, Playwright lo reutiliza: para la suite completa, cortalo antes. Para iterar rápido contra el servidor de desarrollo:
+
+```bash
+E2E_DEV=1 pnpm --filter @dash/web test:e2e --workers=1
+```
+
+Los tests recargan el seed antes de empezar, así que se pierden los cambios hechos a mano en el local demo.
+
+Si el 3000 o el 3001 están ocupados por otro programa, los tests pueden usar otros puertos:
+
+```bash
+WEB_PORT=3100 API_PORT=3101 pnpm --filter @dash/web test:e2e
+```

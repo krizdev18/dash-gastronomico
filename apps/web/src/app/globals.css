@@ -7,9 +7,15 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans: var(--font-bricolage);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-bricolage);
+  /* Titulares: la misma Bricolage, pesada y apretada (ver .font-display más abajo). */
+  --font-display: var(--font-bricolage);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  /* Acento usado como texto: más oscuro que --primary para pasar 4.5:1 sobre mantel y blanco. */
+  --color-primary-ink: var(--primary-ink);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -48,25 +54,32 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/*
+ * Identidad A Punto (apunto.app): mantel de fondo, tarjetas blancas, tinta para el texto
+ * y pimentón como acento. Tipografía Bricolage Grotesque.
+ */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --background: #f4f3ef; /* mantel */
+  --foreground: #16181d; /* tinta */
+  --card: #ffffff;
+  --card-foreground: #16181d;
+  --popover: #ffffff;
+  --popover-foreground: #16181d;
+  --primary: #e8492f; /* pimentón */
+  --primary-foreground: #16181d; /* tinta sobre pimentón: 4.6:1 */
+  --primary-ink: #c2381f; /* pimentón para texto: 4.9:1 sobre mantel */
+  --secondary: #ecebe6;
+  --secondary-foreground: #16181d;
+  --muted: #ecebe6;
+  --muted-foreground: #5a5d66;
+  --accent: #fbe6e1;
+  --accent-foreground: #16181d;
+  --destructive: #b42318;
+  --success: #146e4d;
+  --warning: #f2a900;
+  --border: #deddd7;
+  --input: #d9d8d2;
+  --ring: #e8492f;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -83,25 +96,30 @@
   --sidebar-ring: oklch(0.708 0 0);
 }
 
+/* Variante "sobre oscuro" de A Punto: fondo tinta. No se usa todavía; queda lista para un modo oscuro. */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
+  color-scheme: dark;
+  --background: #16181d;
+  --foreground: #ffffff;
+  --card: #1f2128;
+  --card-foreground: #ffffff;
+  --popover: #1f2128;
+  --popover-foreground: #ffffff;
+  --primary: #e8492f;
+  --primary-foreground: #16181d;
+  --primary-ink: #f07a63;
+  --secondary: #2a2d35;
+  --secondary-foreground: #ffffff;
+  --muted: #2a2d35;
+  --muted-foreground: #b4b6bd;
+  --accent: #3a2420;
+  --accent-foreground: #ffffff;
+  --destructive: #f2685c;
+  --success: #3fbf8a;
+  --warning: #f2a900;
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --ring: #e8492f;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -126,5 +144,22 @@
   }
   html {
     @apply font-sans;
+  }
+  /* Titulares A Punto: Bricolage pesada y con las letras juntas, como el logotipo. */
+  .font-display {
+    font-weight: 750;
+    letter-spacing: -0.035em;
+  }
+}
+
+/* Onda del clic del cursor en la demo animada de la portada (components/landing/panel-demo). */
+@keyframes demo-ripple {
+  from {
+    transform: scale(0.3);
+    opacity: 0.55;
+  }
+  to {
+    transform: scale(2.4);
+    opacity: 0;
   }
 }

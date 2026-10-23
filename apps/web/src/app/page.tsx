@@ -1,11 +1,106 @@
-import { Button } from "@/components/ui/button";
+import { ArrowRight, LayoutDashboard, MessageCircle, UtensilsCrossed } from "lucide-react";
+import Link from "next/link";
+import { Logo } from "@/components/brand/logo";
+import { MetricsVideo } from "@/components/landing/metrics-video";
+import { PanelDemo } from "@/components/landing/panel-demo";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+const pieces = [
+  {
+    icon: UtensilsCrossed,
+    title: "Carta en vivo",
+    text: "Productos, opciones y stock. Lo que se agota desaparece solo.",
+    ready: true,
+  },
+  {
+    icon: MessageCircle,
+    title: "Agente en WhatsApp",
+    text: "Toma pedidos, responde consultas y conoce tu carta.",
+    ready: false,
+  },
+  {
+    icon: LayoutDashboard,
+    title: "Pedidos en una pantalla",
+    text: "Del mensaje del cliente al ticket de cocina, sin perder nada.",
+    ready: false,
+  },
+];
 
 export default function Home() {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-4 p-8">
-      <h1 className="text-3xl font-semibold tracking-tight">Dash Gastronómico</h1>
-      <p className="text-muted-foreground">Panel de gestión para locales gastronómicos.</p>
-      <Button>Empezar</Button>
+    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-6">
+      <Logo />
+
+      <section className="flex flex-1 flex-col justify-center gap-8 py-20">
+        <p className="text-sm font-medium tracking-[0.08em] text-muted-foreground uppercase">
+          Gestión para locales gastronómicos
+        </p>
+        <h1 className="max-w-4xl font-display text-6xl leading-[0.95] sm:text-8xl">
+          Tu local, <span className="text-primary-ink">a punto.</span>
+        </h1>
+        <p className="max-w-xl text-lg text-muted-foreground">
+          Un panel para gestionar la carta, los pedidos y el agente que atiende por WhatsApp.
+          Pensado para adaptarse a cada local.
+        </p>
+        <div>
+          {/* Mientras no haya login, se entra directo al local demo que carga `pnpm db:seed`. */}
+          <Link
+            href="/panel/local-demo/carta"
+            className={cn(buttonVariants({ size: "lg" }), "h-11 px-5 text-base font-semibold")}
+          >
+            Entrar al panel del local demo
+            <ArrowRight aria-hidden />
+          </Link>
+        </div>
+      </section>
+
+      <section aria-label="Así se ve el panel" className="pb-20">
+        <PanelDemo />
+      </section>
+
+      <section
+        aria-labelledby="metricas-titulo"
+        className="grid items-center gap-8 pb-20 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-12"
+      >
+        <div className="grid gap-4">
+          <p className="flex flex-wrap items-center gap-2 text-sm font-medium tracking-[0.08em] text-muted-foreground uppercase">
+            Métricas
+            <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs tracking-normal normal-case">
+              Próximamente
+            </span>
+          </p>
+          <h2 id="metricas-titulo" className="font-display text-5xl leading-[0.95]">
+            Mirá cómo viene <span className="text-primary-ink">tu local.</span>
+          </h2>
+          <p className="text-lg text-muted-foreground">
+            Pedidos del mes, ticket promedio, qué día vendés más y qué es lo que más sale. Todo con
+            los datos de tu local, sin armar planillas.
+          </p>
+        </div>
+        <MetricsVideo />
+      </section>
+
+      <section aria-label="Qué incluye" className="grid gap-4 pb-8 md:grid-cols-3">
+        {pieces.map(({ icon: Icon, title, text, ready }, i) => (
+          <article key={title} className="grid gap-3 rounded-3xl border bg-card p-6">
+            <div className="flex items-center justify-between">
+              <span className="font-display text-4xl text-primary-ink">0{i + 1}</span>
+              <span
+                className={cn(
+                  "rounded-full px-2.5 py-0.5 text-xs font-medium",
+                  ready ? "bg-success/10 text-success" : "bg-muted text-muted-foreground",
+                )}
+              >
+                {ready ? "Disponible" : "Próximamente"}
+              </span>
+            </div>
+            <Icon aria-hidden className="size-5 text-muted-foreground" />
+            <h2 className="text-lg font-semibold">{title}</h2>
+            <p className="text-sm text-muted-foreground">{text}</p>
+          </article>
+        ))}
+      </section>
     </main>
   );
 }

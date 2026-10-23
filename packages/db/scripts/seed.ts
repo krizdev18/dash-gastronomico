@@ -8,37 +8,56 @@ import {
 
 if (existsSync("../../.env")) process.loadEnvFile("../../.env");
 
-// Datos de prueba: un local de ejemplo con su carta y algunos pedidos.
+// Datos de prueba: Kaidō Café (sede Caballito), con la carta de kaidocoffee.com y algunos pedidos.
 // Es idempotente: borra el local demo (y todo lo que cuelga de él) y lo vuelve a crear.
-const SLUG = "pizzeria-demo";
+//
+// PRECIOS: la web solo publica el café en grano, la porción de torta y el merch. El precio de los
+// cafés sale del Club Kaidō (4 cafés = $22.000). El resto está ESTIMADO (marcado con `// est.`)
+// y hay que reemplazarlo por la lista real del local.
+
+// El id es fijo para que el panel tenga una URL estable (/panel/local-demo) mientras no haya login.
+const ID = "local-demo";
+const SLUG = "kaido";
 
 const prisma = createPrismaClient();
 try {
-  await prisma.local.deleteMany({ where: { slug: SLUG } });
+  await prisma.local.deleteMany({ where: { OR: [{ id: ID }, { slug: SLUG }] } });
 
   const local = await prisma.local.create({
     data: {
+      id: ID,
       slug: SLUG,
-      name: "La Esquina (demo)",
+      name: "Kaidō Café",
+      // Placeholder: la web no publica el número. Reemplazar por el WhatsApp real del local.
       whatsappPhone: "5491100000000",
-      modules: ["DELIVERY", "TAKEAWAY"],
+      modules: ["DELIVERY", "TAKEAWAY", "DINE_IN"],
       orderTypes: ["DELIVERY", "TAKEAWAY"],
-      branding: { primaryColor: "#c2410c", logoUrl: null },
+      branding: {
+        primaryColor: "#7B1E2B", // bordó
+        secondaryColor: "#1C5C4A", // verde
+        backgroundColor: "#F4EBDD", // crema
+        tagline: "tu pausa en medio del caos",
+        website: "https://kaidocoffee.com",
+        instagram: "@cafekaido",
+        logoUrl: null,
+      },
       agentSettings: {
-        name: "Sofi",
-        tone: "cercano, con voseo, breve",
+        name: "Kaidō",
+        tone: "cálido, cercano, con voseo y breve",
+        address: "Dr. Nicolás Repetto 1299, Caballito (a pasos de Parque Centenario)",
+        deliveryInfo:
+          "Envíos en CABA (gratis desde $60.000) y retiro en el local. Tortas enteras por encargo con 24 h.",
         closedMessage:
-          "¡Hola! Ahora estamos cerrados. Abrimos de martes a domingo desde las 19:30.",
+          "¡Hola! Ahora estamos cerrados. Abrimos de lunes a sábado de 7:30 a 20 y los domingos de 8 a 20:30.",
       },
       openingHours: {
-        // Martes a domingo a la noche, y mediodía los fines de semana.
         create: [
-          ...[2, 3, 4, 5, 6, 0].map((dayOfWeek) => ({
+          ...[1, 2, 3, 4, 5, 6].map((dayOfWeek) => ({
             dayOfWeek,
-            opensAt: "19:30",
-            closesAt: "23:59",
+            opensAt: "07:30",
+            closesAt: "20:00",
           })),
-          ...[6, 0].map((dayOfWeek) => ({ dayOfWeek, opensAt: "12:00", closesAt: "15:00" })),
+          { dayOfWeek: 0, opensAt: "08:00", closesAt: "20:30" },
         ],
       },
     },
@@ -46,107 +65,170 @@ try {
   const localId = local.id;
 
   // ── Grupos de opciones (reutilizables) ──
-  const pizzaSize = await prisma.optionGroup.create({
-    data: {
-      localId,
-      name: "Tamaño",
-      minSelect: 1,
-      maxSelect: 1,
-      options: {
-        create: [
-          { name: "Chica (4 porciones)", priceDelta: 0, position: 0 },
-          { name: "Grande (8 porciones)", priceDelta: 4500, position: 1 },
-        ],
+  const group = (
+    name: string,
+    minSelect: number,
+    maxSelect: number,
+    options: [name: string, priceDelta: number][],
+  ) =>
+    prisma.optionGroup.create({
+      data: {
+        localId,
+        name,
+        minSelect,
+        maxSelect,
+        options: {
+          create: options.map(([name, priceDelta], position) => ({ name, priceDelta, position })),
+        },
       },
-    },
-  });
-  const pizzaExtras = await prisma.optionGroup.create({
-    data: {
-      localId,
-      name: "Extras",
-      minSelect: 0,
-      maxSelect: 3,
-      options: {
-        create: [
-          { name: "Extra muzzarella", priceDelta: 1800, position: 0 },
-          { name: "Aceitunas", priceDelta: 600, position: 1 },
-          { name: "Huevo", priceDelta: 900, position: 2 },
-          { name: "Jamón", priceDelta: 1500, position: 3 },
-        ],
-      },
-    },
-  });
-  const empanadaCooking = await prisma.optionGroup.create({
-    data: {
-      localId,
-      name: "Cocción",
-      minSelect: 1,
-      maxSelect: 1,
-      options: {
-        create: [
-          { name: "Al horno", priceDelta: 0, position: 0 },
-          { name: "Fritas", priceDelta: 0, position: 1 },
-        ],
-      },
-    },
-  });
-  const drinkSize = await prisma.optionGroup.create({
-    data: {
-      localId,
-      name: "Tamaño",
-      minSelect: 1,
-      maxSelect: 1,
-      options: {
-        create: [
-          { name: "500 ml", priceDelta: 0, position: 0 },
-          { name: "1,5 L", priceDelta: 2200, position: 1 },
-        ],
-      },
-    },
-  });
+    });
+
+  const coffeeSize = await group("Tamaño", 1, 1, [
+    ["Chico", 0],
+    ["Grande", 1200], // est.
+  ]);
+  const milk = await group("Leche", 1, 1, [
+    ["Entera", 0],
+    ["Descremada", 0],
+    ["De avena", 900], // est.
+    ["De almendras", 1200], // est.
+  ]);
+  const coffeeExtras = await group("Extras de café", 0, 2, [
+    ["Shot extra de espresso", 1300], // est.
+    ["Jarabe de vainilla", 800], // est.
+  ]);
+  const brunchExtras = await group("Agregados", 0, 3, [
+    ["Huevo extra", 1500], // est.
+    ["Palta extra", 2500], // est.
+    ["Panceta", 2000], // est.
+  ]);
+  const grind = await group("Molienda", 1, 1, [
+    ["En grano", 0],
+    ["Molido para filtro", 0],
+    ["Molido para espresso", 0],
+  ]);
 
   // ── Carta ──
-  const menu = [
+  type SeedProduct = {
+    name: string;
+    price: number;
+    description?: string;
+    available?: boolean;
+    stock?: number;
+    groups?: string[];
+  };
+  const menu: { category: string; products: SeedProduct[] }[] = [
     {
-      category: "Pizzas",
-      groups: [pizzaSize.id, pizzaExtras.id],
+      category: "De la barra",
       products: [
-        { name: "Muzzarella", description: "Salsa de tomate, muzzarella y orégano.", price: 9500 },
+        // $5.500 = Club Kaidō (4 cafés por $22.000)
         {
-          name: "Napolitana",
-          description: "Muzzarella, rodajas de tomate, ajo y perejil.",
-          price: 11000,
+          name: "Filtrado Origami",
+          price: 5500,
+          description: "Café de especialidad filtrado en Origami.",
+          groups: [coffeeSize.id],
         },
-        { name: "Fugazzeta", description: "Rellena de muzzarella, con cebolla.", price: 12000 },
+        { name: "Capuccino", price: 5500, groups: [coffeeSize.id, milk.id, coffeeExtras.id] },
+        { name: "Flat White", price: 5500, groups: [milk.id, coffeeExtras.id] },
+        { name: "Latte", price: 5500, groups: [coffeeSize.id, milk.id, coffeeExtras.id] },
+      ],
+    },
+    {
+      category: "Para sentarse a comer",
+      products: [
         {
-          name: "Calabresa",
-          description: "Muzzarella y longaniza calabresa.",
-          price: 12500,
-          available: false,
+          name: "Bun de Pollo Crispy",
+          price: 14500,
+          description: "Pollo crocante en pan brioche, con papas.",
+        }, // est.
+        { name: "Bun de Roast Beef", price: 15500 }, // est.
+        { name: "Bun de Huevo, Panceta y Cheddar", price: 11000 }, // est.
+        {
+          name: "Tostado de Brioche J&Q",
+          price: 8500,
+          description: "Jamón y queso en pan brioche, bien prensado.",
+        }, // est.
+        { name: "Avocado Toast con Huevo", price: 11500, groups: [brunchExtras.id] }, // est.
+        { name: "Avocado Toast", price: 9500, groups: [brunchExtras.id] }, // est.
+        { name: "Huevos Revueltos", price: 8000, groups: [brunchExtras.id] }, // est.
+        { name: "Huevos en Flor Keto", price: 10500 }, // est.
+        { name: "Ñoquis Soufflé de Parmesano", price: 16000 }, // est.
+        { name: "Ensalada Caesar con Pollo Crispy", price: 13500 }, // est.
+        { name: "Ensalada de Quinoa", price: 11500 }, // est.
+        { name: "Mbejú con Hongos", price: 9500 }, // est.
+        { name: "Sopa Crema de Boniato", price: 8500 }, // est.
+        { name: "Chipa Prensado", price: 7500 }, // est.
+        { name: "Yogurt con Granola artesanal", price: 7000 }, // est.
+        { name: "Tostadas Clásicas", price: 6000, groups: [brunchExtras.id] }, // est.
+      ],
+    },
+    {
+      category: "La vitrina",
+      products: [
+        // Porción de torta: $15.000 (precio de referencia publicado en Pedidos online)
+        {
+          name: "Torta Vasca",
+          price: 15000,
+          description: "Cremosa por dentro, tostada arriba. La estrella de la casa.",
+        },
+        { name: "Torta Vasca de Chocolate", price: 15000 },
+        {
+          name: "Matilda de Chocolate",
+          price: 15000,
+          description: "Torta de chocolate en capas, intensa.",
+        },
+        { name: "Torta de Frutos Rojos", price: 15000 },
+        { name: "Cheesecake", price: 15000 },
+        { name: "Tarteleta de Key Lime", price: 8500 }, // est.
+        { name: "Tarteleta de Banana Split", price: 8500 }, // est.
+        { name: "Tarteleta de Maracuyá y Frutas", price: 8500, available: false }, // est.
+        { name: "Roll de Canela", price: 5500, stock: 4 }, // est.
+        { name: "Brownie sin TACC", price: 5500 }, // est.
+        { name: "Cookies de Chocolate", price: 4000 }, // est.
+        { name: "Alfajor de DDL y Frambuesa", price: 4500 }, // est.
+        { name: "Budín", price: 4500 }, // est.
+        { name: "Tita", price: 3500 }, // est.
+        { name: "Medialuna con Dulce de Leche", price: 3200 }, // est.
+        { name: "Medialuna de Manteca", price: 2500 }, // est.
+        { name: "Chipa", price: 3000 }, // est.
+      ],
+    },
+    {
+      category: "Café en grano",
+      products: [
+        {
+          name: "Brasil Mineiro ¼ kg",
+          price: 28000,
+          description: "250 g de café de especialidad.",
+          groups: [grind.id],
+        },
+        {
+          name: "Colombia Antioquia ¼ kg",
+          price: 26000,
+          description: "250 g de café de especialidad.",
+          groups: [grind.id],
+        },
+        {
+          name: "Brasil Peaberry ¼ kg",
+          price: 24000,
+          description: "250 g de café de especialidad.",
+          groups: [grind.id],
+        },
+        {
+          name: "Perú ¼ kg",
+          price: 23000,
+          description: "250 g de café de especialidad.",
+          groups: [grind.id],
         },
       ],
     },
     {
-      category: "Empanadas",
-      groups: [empanadaCooking.id],
+      category: "Merch Kaidō",
       products: [
-        { name: "Carne cortada a cuchillo", price: 1600 },
-        { name: "Jamón y queso", price: 1500 },
-        { name: "Humita", price: 1500 },
+        { name: "Taza de cerámica", price: 18000 },
+        { name: "Gorra Kaidō", price: 26000 },
+        { name: "Vaso retornable", price: 7000 },
       ],
-    },
-    {
-      category: "Bebidas",
-      groups: [drinkSize.id],
-      products: [
-        { name: "Gaseosa línea Coca-Cola", price: 2000 },
-        { name: "Agua sin gas", price: 1500 },
-      ],
-    },
-    {
-      category: "Postres",
-      groups: [],
-      products: [{ name: "Flan casero con dulce de leche", price: 3500, stock: 6 }],
     },
   ];
 
@@ -155,14 +237,14 @@ try {
     const category = await prisma.category.create({
       data: { localId, name: section.category, position: categoryPosition },
     });
-    for (const [position, product] of section.products.entries()) {
+    for (const [position, { groups = [], ...product }] of section.products.entries()) {
       const created = await prisma.product.create({
         data: {
           ...product,
           localId,
           categoryId: category.id,
           position,
-          optionGroups: { create: section.groups.map((groupId, i) => ({ groupId, position: i })) },
+          optionGroups: { create: groups.map((groupId, i) => ({ groupId, position: i })) },
         },
       });
       products.set(product.name, { id: created.id, price: product.price });
@@ -175,7 +257,7 @@ try {
       localId,
       phone: "5491122223333",
       name: "Ana",
-      address: "Av. Rivadavia 5000, Caballito",
+      address: "Av. Díaz Vélez 4800, Caballito",
     },
   });
   const juan = await prisma.customer.create({
@@ -205,18 +287,14 @@ try {
       deliveryAddress: ana.address ?? undefined,
       items: [
         {
-          product: "Muzzarella",
-          quantity: 1,
+          product: "Latte",
+          quantity: 2,
           options: [
-            { group: "Tamaño", option: "Grande (8 porciones)", priceDelta: 4500 },
-            { group: "Extras", option: "Extra muzzarella", priceDelta: 1800 },
+            { group: "Tamaño", option: "Grande", priceDelta: 1200 },
+            { group: "Leche", option: "De avena", priceDelta: 900 },
           ],
         },
-        {
-          product: "Gaseosa línea Coca-Cola",
-          quantity: 1,
-          options: [{ group: "Tamaño", option: "1,5 L", priceDelta: 2200 }],
-        },
+        { product: "Torta Vasca", quantity: 1 },
       ],
     },
     {
@@ -225,15 +303,11 @@ try {
       status: "RECEIVED",
       source: "MENU",
       items: [
+        { product: "Bun de Pollo Crispy", quantity: 1 },
         {
-          product: "Carne cortada a cuchillo",
-          quantity: 6,
-          options: [{ group: "Cocción", option: "Al horno", priceDelta: 0 }],
-        },
-        {
-          product: "Humita",
-          quantity: 6,
-          options: [{ group: "Cocción", option: "Al horno", priceDelta: 0 }],
+          product: "Flat White",
+          quantity: 1,
+          options: [{ group: "Leche", option: "Entera", priceDelta: 0 }],
         },
       ],
     },
@@ -245,11 +319,11 @@ try {
       deliveryAddress: ana.address ?? undefined,
       items: [
         {
-          product: "Napolitana",
+          product: "Colombia Antioquia ¼ kg",
           quantity: 1,
-          options: [{ group: "Tamaño", option: "Chica (4 porciones)", priceDelta: 0 }],
+          options: [{ group: "Molienda", option: "Molido para filtro", priceDelta: 0 }],
         },
-        { product: "Flan casero con dulce de leche", quantity: 2 },
+        { product: "Medialuna de Manteca", quantity: 2 },
       ],
     },
   ];
