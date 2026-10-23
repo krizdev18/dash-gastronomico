@@ -8,3 +8,4 @@ export function createPrismaClient(connectionString = process.env.DATABASE_URL):
   if (!connectionString) throw new Error("Falta la variable de entorno DATABASE_URL");
   return new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
 }
+export { hashPassword, verifyPassword } from "./password.js";

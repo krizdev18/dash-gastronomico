@@ -15,6 +15,16 @@ export type Local = {
   } | null;
 };
 
+export type Role = "OWNER" | "MANAGER" | "CASHIER" | "KITCHEN";
+
+/** Usuario con sesión, con los locales a los que puede entrar (GET /auth/me). */
+export type Me = {
+  id: string;
+  email: string;
+  name: string;
+  memberships: { localId: string; role: Role; local: { name: string; slug: string } }[];
+};
+
 export type Category = {
   id: string;
   name: string;

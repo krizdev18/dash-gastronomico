@@ -2,32 +2,45 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Logo } from "@/components/brand/logo";
 import { LocalTheme } from "@/components/panel/local-theme";
+import { LogoutButton } from "@/components/panel/logout-button";
 import { PanelNav } from "@/components/panel/panel-nav";
 import { apiGet } from "@/lib/api";
-import type { Local } from "@/lib/types";
+import type { Local, Me } from "@/lib/types";
 
-async function LocalIdentity({ params }: { params: Promise<{ localId: string }> }) {
+/** "A Punto × <local>": la marca del local al lado de la de A Punto, con su color de acento. */
+async function LocalBrand({ params }: { params: Promise<{ localId: string }> }) {
   const { localId } = await params;
   const local = await apiGet<Local>(`/locals/${localId}`);
+  const logoUrl = local.branding?.logoUrl;
   return (
     <>
       <LocalTheme branding={local.branding} />
       <span className="flex items-center gap-3">
-        <span
-          aria-hidden
-          className="grid size-9 place-items-center rounded-full bg-primary text-base font-bold text-primary-foreground"
-        >
-          {local.name.charAt(0)}
+        <span aria-hidden className="text-lg text-muted-foreground">
+          ×
         </span>
-        <span className="grid leading-tight">
-          <span className="font-semibold">{local.name}</span>
-          <span className="text-xs text-muted-foreground">
-            {local.branding?.tagline ?? `/carta/${local.slug}`}
+        {logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- el logo lo carga cada local
+          <img src={logoUrl} alt={local.name} className="h-10 w-auto" />
+        ) : (
+          <span className="flex items-center gap-2">
+            <span
+              aria-hidden
+              className="grid size-9 place-items-center rounded-full bg-primary text-base font-bold text-primary-foreground"
+            >
+              {local.name.charAt(0)}
+            </span>
+            <span className="font-semibold">{local.name}</span>
           </span>
-        </span>
+        )}
       </span>
     </>
   );
+}
+
+async function UserName() {
+  const me = await apiGet<Me>("/auth/me");
+  return <span className="hidden text-sm text-muted-foreground sm:inline">{me.name}</span>;
 }
 
 export default function PanelLayout({ children, params }: LayoutProps<"/panel/[localId]">) {
@@ -35,18 +48,22 @@ export default function PanelLayout({ children, params }: LayoutProps<"/panel/[l
     <div data-local-theme className="flex flex-1 flex-col">
       <header className="sticky top-0 z-10 border-b bg-card">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3 sm:px-6">
-          <Link href="/" aria-label="Inicio de A Punto">
-            <Logo />
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link href="/panel" aria-label="Inicio del panel">
+              <Logo />
+            </Link>
+            <Suspense fallback={<span className="text-sm text-muted-foreground">Cargando…</span>}>
+              <LocalBrand params={params} />
+            </Suspense>
+          </div>
           <Suspense>
             <PanelNav />
           </Suspense>
-          <div className="ml-auto">
-            <Suspense
-              fallback={<span className="text-sm text-muted-foreground">Cargando local…</span>}
-            >
-              <LocalIdentity params={params} />
+          <div className="ml-auto flex items-center gap-2">
+            <Suspense>
+              <UserName />
             </Suspense>
+            <LogoutButton />
           </div>
         </div>
       </header>

@@ -8,7 +8,7 @@ const unique = (label: string, browserName: string) => `${label} ${browserName} 
 
 test("muestra la carta del local demo", async ({ page }) => {
   await page.goto(CARTA);
-  await expect(page.getByText("Kaidō Café")).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("img", { name: "Kaidō Café" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "La vitrina" })).toBeVisible();
   const tarteleta = page.getByRole("listitem").filter({ hasText: "Tarteleta de Maracuyá" });
   await expect(tarteleta.getByText("Agotado", { exact: true })).toBeVisible();

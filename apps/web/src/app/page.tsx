@@ -44,12 +44,12 @@ export default function Home() {
           Pensado para adaptarse a cada local.
         </p>
         <div>
-          {/* Mientras no haya login, se entra directo al local demo que carga `pnpm db:seed`. */}
+          {/* El panel pide login: cada local entra con su cuenta. */}
           <Link
-            href="/panel/local-demo/carta"
+            href="/login"
             className={cn(buttonVariants({ size: "lg" }), "h-11 px-5 text-base font-semibold")}
           >
-            Entrar al panel del local demo
+            Ingresar a mi local
             <ArrowRight aria-hidden />
           </Link>
         </div>

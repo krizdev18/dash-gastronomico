@@ -1,6 +1,8 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { getSessionToken } from "./session";
 
 // Cliente de la API de A Punto. Se usa solo del lado del servidor (Server Components y Server Actions).
+// Manda la sesión del usuario; si la API dice que no hay sesión válida, lleva al login.
 const API_URL = process.env.API_URL ?? "http://localhost:3001";
 
 export type ApiError = {
@@ -12,14 +14,30 @@ export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiError 
 
 export async function apiFetch<T>(
   path: string,
-  { method = "GET", body }: { method?: string; body?: unknown } = {},
+  {
+    method = "GET",
+    body,
+    token,
+  }: {
+    method?: string;
+    body?: unknown;
+    /** Para usar una sesión recién creada, antes de que exista la cookie. */
+    token?: string;
+  } = {},
 ): Promise<ApiResult<T>> {
+  const sessionToken = token ?? (await getSessionToken());
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers["content-type"] = "application/json";
+  if (sessionToken) headers.authorization = `Bearer ${sessionToken}`;
+
   const res = await fetch(`${API_URL}${path}`, {
     method,
-    headers: body === undefined ? undefined : { "content-type": "application/json" },
+    headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (res.status === 204) return { ok: true, data: undefined as T };
+  // Sesión vencida o inexistente: al login. El login y el logout manejan su propio 401.
+  if (res.status === 401 && path !== "/auth/login" && path !== "/auth/logout") redirect("/login");
 
   // Si en el puerto de la API responde otro programa (pasa en local), llega HTML en vez de JSON:
   // mejor un error claro que seguir con datos vacíos.

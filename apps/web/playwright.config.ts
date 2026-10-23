@@ -26,10 +26,18 @@ export default defineConfig({
     baseURL,
     trace: "on-first-retry",
   },
+  // "setup" inicia sesión y guarda la cookie; los navegadores la reutilizan (ver e2e/auth.setup.ts).
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "firefox", use: { ...devices["Desktop Firefox"] } },
-    { name: "webkit", use: { ...devices["Desktop Safari"] } },
+    { name: "setup", testMatch: /auth\.setup\.ts/ },
+    ...[
+      { name: "chromium", device: devices["Desktop Chrome"] },
+      { name: "firefox", device: devices["Desktop Firefox"] },
+      { name: "webkit", device: devices["Desktop Safari"] },
+    ].map(({ name, device }) => ({
+      name,
+      use: { ...device, storageState: "e2e/.auth/kaido.json" },
+      dependencies: ["setup"],
+    })),
   ],
   // El panel necesita la API (y Postgres en Docker) además de la web.
   // Si ya hay algo escuchando en esos puertos, se reutiliza: para la suite completa, mejor cortarlo antes.

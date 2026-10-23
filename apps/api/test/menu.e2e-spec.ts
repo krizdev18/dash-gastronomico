@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
-import { createPrismaClient, type PrismaClient } from "@dash/db";
+import { createPrismaClient, hashPassword, type PrismaClient } from "@dash/db";
 import request from "supertest";
 import type { App } from "supertest/types.js";
 import { AppModule } from "../src/app.module.js";
@@ -9,12 +9,26 @@ import { AppModule } from "../src/app.module.js";
 describe("Carta (e2e)", () => {
   let app: INestApplication<App>;
   let db: PrismaClient;
+  let userId: string;
+  let token: string;
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleRef.createNestApplication();
     await app.init();
     db = createPrismaClient();
+
+    // Un usuario de prueba que es dueño de cada local que crean los tests.
+    const email = `carta-${randomUUID()}@test.dev`;
+    const user = await db.user.create({
+      data: { email, name: "Test", passwordHash: await hashPassword("clave-de-prueba") },
+    });
+    userId = user.id;
+    const login = await request(app.getHttpServer())
+      .post("/auth/login")
+      .send({ email, password: "clave-de-prueba" })
+      .expect(200);
+    token = login.body.token;
   });
 
   afterAll(async () => {
@@ -23,9 +37,24 @@ describe("Carta (e2e)", () => {
   });
 
   // Cada test crea sus propios locales, así no dependen entre sí.
-  const createLocal = (data: { active?: boolean } = {}) =>
-    db.local.create({ data: { slug: `local-${randomUUID()}`, name: "Local de prueba", ...data } });
-  const api = () => request(app.getHttpServer());
+  const createLocal = async (data: { active?: boolean } = {}) => {
+    const local = await db.local.create({
+      data: { slug: `local-${randomUUID()}`, name: "Local de prueba", ...data },
+    });
+    await db.membership.create({ data: { userId, localId: local.id, role: "OWNER" } });
+    return local;
+  };
+  // Todas las llamadas van con la sesión del usuario de prueba.
+  const api = () => {
+    const server = request(app.getHttpServer());
+    const auth = { Authorization: `Bearer ${token}` };
+    return {
+      get: (url: string) => server.get(url).set(auth),
+      post: (url: string) => server.post(url).set(auth),
+      patch: (url: string) => server.patch(url).set(auth),
+      delete: (url: string) => server.delete(url).set(auth),
+    };
+  };
 
   describe("local", () => {
     it("devuelve los datos del local para el panel", async () => {

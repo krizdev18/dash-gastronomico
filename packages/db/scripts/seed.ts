@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import {
   createPrismaClient,
+  hashPassword,
   type OrderSource,
   type OrderStatus,
   type OrderType,
@@ -15,17 +16,30 @@ if (existsSync("../../.env")) process.loadEnvFile("../../.env");
 // cafés sale del Club Kaidō (4 cafés = $22.000). El resto está ESTIMADO (marcado con `// est.`)
 // y hay que reemplazarlo por la lista real del local.
 
-// El id es fijo para que el panel tenga una URL estable (/panel/local-demo) mientras no haya login.
+// Ids fijos: el panel queda en una URL estable (/panel/local-demo) y los tests saben dónde entrar.
 const ID = "local-demo";
 const SLUG = "kaido";
+const ACCOUNT_ID = "account-kaido";
+
+// Administrador del local. En una base publicada, pasar SEED_ADMIN_PASSWORD con una contraseña fuerte.
+const ADMIN_EMAIL = "kaido@apunto.app";
+const DEV_PASSWORD = "kaido-demo-2026";
+const adminPassword = process.env.SEED_ADMIN_PASSWORD || DEV_PASSWORD;
 
 const prisma = createPrismaClient();
 try {
   await prisma.local.deleteMany({ where: { OR: [{ id: ID }, { slug: SLUG }] } });
 
+  const account = await prisma.account.upsert({
+    where: { id: ACCOUNT_ID },
+    update: { name: "Kaidō" },
+    create: { id: ACCOUNT_ID, name: "Kaidō" },
+  });
+
   const local = await prisma.local.create({
     data: {
       id: ID,
+      accountId: account.id,
       slug: SLUG,
       name: "Kaidō Café",
       // Placeholder: la web no publica el número. Reemplazar por el WhatsApp real del local.
@@ -39,7 +53,7 @@ try {
         tagline: "tu pausa en medio del caos",
         website: "https://kaidocoffee.com",
         instagram: "@cafekaido",
-        logoUrl: null,
+        logoUrl: "/locals/kaido/logo.png", // servido por la web (apps/web/public)
       },
       agentSettings: {
         name: "Kaidō",
@@ -341,8 +355,24 @@ try {
     });
   }
 
+  // ── Administrador ──
+  // Se recrea la contraseña en cada seed; las sesiones abiertas se cierran.
+  const passwordHash = await hashPassword(adminPassword);
+  const admin = await prisma.user.upsert({
+    where: { email: ADMIN_EMAIL },
+    update: { passwordHash, name: "Administración Kaidō", failedLogins: 0, lockedUntil: null },
+    create: { email: ADMIN_EMAIL, name: "Administración Kaidō", passwordHash },
+  });
+  await prisma.session.deleteMany({ where: { userId: admin.id } });
+  await prisma.membership.create({ data: { userId: admin.id, localId, role: "OWNER" } });
+
   console.log(
     `Seed OK: local "${local.name}" (/carta/${SLUG}) con ${products.size} productos y ${orders.length} pedidos.`,
+  );
+  console.log(
+    `Usuario: ${ADMIN_EMAIL} · contraseña: ${
+      adminPassword === DEV_PASSWORD ? DEV_PASSWORD : "la de SEED_ADMIN_PASSWORD"
+    }`,
   );
 } finally {
   await prisma.$disconnect();

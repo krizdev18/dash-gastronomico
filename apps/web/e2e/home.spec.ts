@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-test("la portada carga y lleva al panel del local demo", async ({ page }) => {
+test("la portada carga y lleva al login", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveTitle("A Punto");
   await expect(page.getByRole("heading", { name: "Tu local, a punto." })).toBeVisible();
-  await page.getByRole("link", { name: "Entrar al panel del local demo" }).click();
-  await expect(page).toHaveURL("/panel/local-demo/carta");
+  await page.getByRole("link", { name: "Ingresar a mi local" }).click();
+  await expect(page).toHaveURL("/login");
 });
 
 test("una página que no existe muestra el 404 propio", async ({ page }) => {

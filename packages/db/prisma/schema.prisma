@@ -11,16 +11,78 @@ datasource db {
   provider = "postgresql"
 }
 
+// ── Cuentas, usuarios y acceso ─────────────────────────────────
+
+/// Cliente de A Punto: un local o una cadena con varias sedes (Kaidō: Caballito y Distrito T).
+model Account {
+  id        String   @id @default(cuid())
+  name      String
+  locals    Local[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Persona que entra al panel. Accede solo a las sedes donde tiene una membresía.
+model User {
+  id           String       @id @default(cuid())
+  email        String       @unique // siempre en minúsculas
+  name         String
+  passwordHash String // scrypt; nunca la contraseña en texto
+  // Bloqueo por intentos fallidos (contra la adivinación de contraseñas). Un ingreso correcto lo resetea.
+  failedLogins Int          @default(0)
+  lockedUntil  DateTime?
+  memberships  Membership[]
+  sessions     Session[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+}
+
+enum Role {
+  OWNER // dueño: todo
+  MANAGER // encargado
+  CASHIER // caja
+  KITCHEN // cocina
+}
+
+/// Rol de un usuario en una sede.
+model Membership {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  localId   String
+  local     Local    @relation(fields: [localId], references: [id], onDelete: Cascade)
+  role      Role
+  createdAt DateTime @default(now())
+
+  @@unique([userId, localId])
+  @@index([localId])
+}
+
+/// Sesión iniciada. Se guarda el hash del token: con la base sola no se puede entrar.
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
 // ── Local (tenant) ─────────────────────────────────────────────
 
-/// Cada local gastronómico es un tenant. Todo lo demás cuelga de acá.
+/// Cada local gastronómico es un tenant (una sede). Todo lo demás cuelga de acá.
 model Local {
-  id            String  @id @default(cuid())
-  slug          String  @unique // URL de la carta: /carta/<slug>
+  id            String       @id @default(cuid())
+  accountId     String?
+  account       Account?     @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  slug          String       @unique // URL de la carta: /carta/<slug>
   name          String
-  whatsappPhone String? @unique // número que atiende el agente
-  timezone      String  @default("America/Argentina/Buenos_Aires")
-  active        Boolean @default(true)
+  whatsappPhone String?      @unique // número que atiende el agente
+  timezone      String       @default("America/Argentina/Buenos_Aires")
+  active        Boolean      @default(true)
+  memberships   Membership[]
 
   // Configuración: lo que hace distinto a cada local, sin tocar código
   modules       Module[]    @default([DELIVERY, TAKEAWAY])
