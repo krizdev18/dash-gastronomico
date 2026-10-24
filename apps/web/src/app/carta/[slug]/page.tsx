@@ -40,7 +40,12 @@ async function Carta({ params }: { params: Promise<{ slug: string }> }) {
       <CartProvider slug={slug}>
         <MenuView menu={menu} />
         <CartaFooter spaceForTicket />
-        <Ticket slug={slug} localName={menu.local.name} orderTypes={orderTypes} />
+        <Ticket
+          slug={slug}
+          localName={menu.local.name}
+          orderTypes={orderTypes}
+          whatsappPhone={menu.local.whatsappPhone}
+        />
       </CartProvider>
     </CartaRoot>
   );

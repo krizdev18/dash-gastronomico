@@ -213,6 +213,89 @@ describe("Pedidos (e2e)", () => {
     expect(unchanged.status).toBe("READY");
   });
 
+  it("un pedido cargado desde el panel entra directo a la cocina y guarda al cliente", async () => {
+    const { local, user, auth } = await setup();
+    const latte = await db.product.create({
+      data: { localId: local.id, name: "Latte", price: 5500 },
+    });
+
+    const res = await api()
+      .post(`/locals/${local.id}/orders`)
+      .set(auth)
+      .send({
+        type: "DELIVERY",
+        customer: { name: "Ana", phone: "+54 9 11 2222-3333" },
+        address: "Av. Rivadavia 5000",
+        items: [{ productId: latte.id, quantity: 2 }],
+      })
+      .expect(201);
+    expect(res.body).toMatchObject({
+      number: 1,
+      source: "STAFF",
+      status: "PREPARING",
+      column: "preparing",
+      total: "11000",
+      deliveryAddress: "Av. Rivadavia 5000",
+      customer: { name: "Ana", phone: "5491122223333" },
+    });
+    expect(
+      res.body.events.map((e: { toStatus: string; actor: string; actorUser: unknown }) => [
+        e.toStatus,
+        e.actor,
+        e.actorUser,
+      ]),
+    ).toEqual([
+      ["RECEIVED", "USER", { name: user.name }],
+      ["ACCEPTED", "USER", { name: user.name }],
+      ["PREPARING", "USER", { name: user.name }],
+    ]);
+
+    // El cliente queda para la próxima: se lo encuentra por teléfono o por nombre.
+    const byPhone = await api().get(`/locals/${local.id}/customers?q=2222`).set(auth).expect(200);
+    expect(byPhone.body).toEqual([
+      {
+        id: expect.any(String),
+        name: "Ana",
+        phone: "5491122223333",
+        address: "Av. Rivadavia 5000",
+        orders: 1,
+      },
+    ]);
+    const byName = await api().get(`/locals/${local.id}/customers?q=an`).set(auth).expect(200);
+    expect(byName.body.map((c: { name: string }) => c.name)).toEqual(["Ana"]);
+  });
+
+  it("en el mostrador alcanza con un nombre, y se puede dejar en Pendiente", async () => {
+    const { local, auth } = await setup();
+    const roll = await db.product.create({
+      data: { localId: local.id, name: "Roll", price: 5500 },
+    });
+
+    const res = await api()
+      .post(`/locals/${local.id}/orders`)
+      .set(auth)
+      .send({
+        type: "TAKEAWAY",
+        customer: { name: "Chica de rulos", phone: "" },
+        items: [{ productId: roll.id, quantity: 1 }],
+        sendToKitchen: false,
+      })
+      .expect(201);
+    expect(res.body).toMatchObject({
+      status: "RECEIVED",
+      column: "pending",
+      customer: { name: "Chica de rulos", phone: null },
+    });
+    expect(await db.customer.count({ where: { localId: local.id } })).toBe(0);
+
+    // Una modalidad que el local no tiene activa.
+    await api()
+      .post(`/locals/${local.id}/orders`)
+      .set(auth)
+      .send({ type: "DINE_IN", items: [{ productId: roll.id, quantity: 1 }] })
+      .expect(400);
+  });
+
   it("no se puede ver ni tocar un pedido de otro local", async () => {
     const mine = await setup();
     const other = await setup();
@@ -230,5 +313,12 @@ describe("Pedidos (e2e)", () => {
       .send({ column: "preparing" })
       .expect(404);
     await api().get(`/locals/${mine.local.id}/orders/${foreign.id}`).set(mine.auth).expect(404);
+    // Ni cargar pedidos ni buscar clientes en un local ajeno.
+    await api()
+      .post(`/locals/${other.local.id}/orders`)
+      .set(mine.auth)
+      .send({ type: "TAKEAWAY", items: [{ productId: "x", quantity: 1 }] })
+      .expect(404);
+    await api().get(`/locals/${other.local.id}/customers?q=11`).set(mine.auth).expect(404);
   });
 });

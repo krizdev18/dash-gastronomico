@@ -5,16 +5,28 @@ import { createContext, type ReactNode, type RefObject, use, useRef } from "reac
 import { cn } from "@/lib/utils";
 
 // Las hojas se abren en un portal; para que tomen los colores del local tienen que montarse dentro
-// del contenedor de la carta ([data-carta]) y no en el <body>.
+// del contenedor que los define (la carta o el panel del local) y no en el <body>.
 const PortalContext = createContext<RefObject<HTMLDivElement | null> | null>(null);
+
+/** Contenedor donde se montan las hojas de lo que tiene adentro. */
+export function SheetHost({
+  children,
+  ...props
+}: { children: ReactNode } & React.HTMLAttributes<HTMLDivElement> & { "data-carta"?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  return (
+    <div ref={ref} {...props}>
+      <PortalContext value={ref}>{children}</PortalContext>
+    </div>
+  );
+}
 
 /** Raíz de la carta: aplica el tema del local y es donde se montan las hojas. */
 export function CartaRoot({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
   return (
-    <div ref={ref} data-carta className="flex min-h-dvh flex-col bg-background text-foreground">
-      <PortalContext value={ref}>{children}</PortalContext>
-    </div>
+    <SheetHost data-carta className="flex min-h-dvh flex-col bg-background text-foreground">
+      {children}
+    </SheetHost>
   );
 }
 

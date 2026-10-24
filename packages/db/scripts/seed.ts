@@ -429,6 +429,7 @@ try {
         localId,
         number: i + 1,
         customerId: customer.id,
+        customerName: customer.name,
         deliveryAddress: order.type === "DELIVERY" ? customer.address : null,
         status,
         total,

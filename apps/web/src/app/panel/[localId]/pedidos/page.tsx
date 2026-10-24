@@ -1,4 +1,5 @@
-import { MapPin, Phone, StickyNote } from "lucide-react";
+import { MapPin, Phone, Plus, StickyNote } from "lucide-react";
+import Link from "next/link";
 import { Suspense } from "react";
 import { transitionOrder } from "@/app/panel/actions";
 import { ActionForm } from "@/components/panel/action-form";
@@ -7,6 +8,7 @@ import { HiddenFields } from "@/components/panel/hidden-fields";
 import { type BoardColumnInfo, OrderBoard } from "@/components/panel/order-board";
 import { PageHeader } from "@/components/panel/page-header";
 import { SubmitButton } from "@/components/panel/submit-button";
+import { buttonVariants } from "@/components/ui/button";
 import { apiGet } from "@/lib/api";
 import { formatMoney } from "@/lib/menu-format";
 import type { BoardOrder, Local, OrderStatus } from "@/lib/types";
@@ -36,7 +38,14 @@ export default function PedidosPage({ params }: PageProps<"/panel/[localId]/pedi
         title="Pedidos"
         accent="en vivo."
         description="Arrastrá cada pedido a la columna que sigue, como una comanda. Se actualiza solo."
-        actions={<AutoRefresh />}
+        actions={
+          <>
+            <AutoRefresh />
+            <Suspense>
+              <NewOrderLink params={params} />
+            </Suspense>
+          </>
+        }
       />
       <Suspense
         fallback={
@@ -53,6 +62,19 @@ export default function PedidosPage({ params }: PageProps<"/panel/[localId]/pedi
         <Board params={params} />
       </Suspense>
     </div>
+  );
+}
+
+async function NewOrderLink({ params }: { params: Promise<{ localId: string }> }) {
+  const { localId } = await params;
+  return (
+    <Link
+      href={`/panel/${localId}/pedidos/nuevo`}
+      className={cn(buttonVariants({ size: "lg" }), "h-10 px-4")}
+    >
+      <Plus aria-hidden />
+      Nuevo pedido
+    </Link>
   );
 }
 

@@ -105,3 +105,32 @@ test("sin elegir una opción obligatoria no se puede agregar", async ({ browser 
   await expect(sheet.getByRole("button", { name: /^Agregar/ })).toBeEnabled();
   await customer.context().close();
 });
+
+test("desde el link del bot, el pedido se termina por WhatsApp: se copia un mensaje con código", async ({
+  browser,
+}) => {
+  const customer = await customerPage(browser);
+  await customer.goto(`${CARTA}?wa=1`);
+  await customer.getByRole("button", { name: "Agregar Medialuna de Manteca", exact: true }).click();
+  await ticketStrip(customer).click();
+
+  // Llegó desde WhatsApp: no pide datos, ofrece mandarlo por ahí.
+  await expect(customer.getByLabel("Tu nombre")).toHaveCount(0);
+  await customer.getByRole("button", { name: "Pedir por WhatsApp" }).click();
+
+  const handoff = customer.getByRole("region", { name: "Pedido para WhatsApp" });
+  const message = handoff.getByRole("textbox", { name: "Mensaje" });
+  await expect(message).toHaveValue(
+    /^¡Hola Kaidō Café! Quiero hacer este pedido \(código [A-Z2-9]{5}\):\n• 1× Medialuna de Manteca\nTotal: \$\s2\.500$/,
+  );
+  // Con el número del local, el botón abre WhatsApp con el mensaje ya escrito.
+  const text = await message.inputValue();
+  await expect(handoff.getByRole("link", { name: "Abrir WhatsApp" })).toHaveAttribute(
+    "href",
+    `https://wa.me/5491100000000?text=${encodeURIComponent(text)}`,
+  );
+  // El carrito queda vacío: el pedido sigue por WhatsApp.
+  await customer.reload();
+  await expect(ticketStrip(customer)).toHaveCount(0);
+  await customer.context().close();
+});

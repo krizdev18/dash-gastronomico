@@ -53,3 +53,23 @@ export async function placeOrder(slug: string, input: PlaceOrderInput): Promise<
         : result.error.message,
   };
 }
+
+export type CartDraft = {
+  code: string;
+  whatsappPhone: string | null;
+  total: number;
+  lines: { quantity: number; productName: string; options: string[]; notes: string | null }[];
+};
+
+/** Guarda el pedido para terminarlo por WhatsApp y devuelve su código. Valida igual que un pedido. */
+export async function createCartDraft(
+  slug: string,
+  items: PlaceOrderInput["items"],
+): Promise<{ ok: true; draft: CartDraft } | { ok: false; error: string }> {
+  const result = await apiFetch<CartDraft>(`/menu/${encodeURIComponent(slug)}/drafts`, {
+    method: "POST",
+    token: "",
+    body: { items },
+  });
+  return result.ok ? { ok: true, draft: result.data } : { ok: false, error: result.error.message };
+}

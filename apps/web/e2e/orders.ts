@@ -25,16 +25,14 @@ function findProduct() {
 export async function createTestOrder(
   customerName: string,
   type: "DELIVERY" | "TAKEAWAY" = "DELIVERY",
+  phone = `54911${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`,
 ) {
   const res = await fetch(`${API}/menu/${SLUG}/orders`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       type,
-      customer: {
-        name: customerName,
-        phone: `54911${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`,
-      },
+      customer: { name: customerName, phone },
       address: type === "DELIVERY" ? "Av. Siempreviva 742" : undefined,
       items: [{ productId: await findProduct(), quantity: 1 }],
     }),

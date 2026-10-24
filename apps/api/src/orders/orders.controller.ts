@@ -1,17 +1,15 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Req, UseGuards } from "@nestjs/common";
-import { BOARD_COLUMNS, ORDER_STATUSES } from "@dash/core";
-import { z } from "zod";
+import type { z } from "zod";
 import type { AuthenticatedRequest } from "../auth/session.guard.js";
 import { LocalAccessGuard } from "../common/local-access.guard.js";
 import { ZodValidationPipe } from "../common/zod-validation.pipe.js";
+import {
+  moveSchema,
+  type StaffOrderInput,
+  staffOrderSchema,
+  transitionSchema,
+} from "./orders.schemas.js";
 import { OrdersService } from "./orders.service.js";
-
-const transitionSchema = z.object({
-  to: z.enum(ORDER_STATUSES),
-  note: z.string().trim().max(500).optional(),
-});
-
-const moveSchema = z.object({ column: z.enum(BOARD_COLUMNS) });
 
 @Controller("locals/:localId/orders")
 @UseGuards(LocalAccessGuard)
@@ -21,6 +19,16 @@ export class OrdersController {
   @Get()
   board(@Param("localId") localId: string) {
     return this.orders.board(localId);
+  }
+
+  /** Pedido cargado por alguien del local (teléfono o mostrador). */
+  @Post()
+  create(
+    @Param("localId") localId: string,
+    @Body(new ZodValidationPipe(staffOrderSchema)) body: StaffOrderInput,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.orders.createFromPanel(localId, body, { userId: request.user!.id });
   }
 
   @Get(":id")

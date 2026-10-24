@@ -7,6 +7,8 @@ export type Local = {
   active: boolean;
   whatsappPhone: string | null;
   timezone: string;
+  modules: ("DELIVERY" | "TAKEAWAY" | "DINE_IN" | "RESERVATIONS")[];
+  orderTypes: ("DELIVERY" | "TAKEAWAY" | "DINE_IN")[];
   /** Identidad visual de cada local. Todos los campos son opcionales. */
   branding: {
     primaryColor?: string;
@@ -40,7 +42,8 @@ export type BoardOrder = {
   notes: string | null;
   total: string;
   createdAt: string;
-  customer: { name: string | null; phone: string } | null;
+  /** El nombre con el que se hizo el pedido; los de mostrador pueden no tener teléfono. */
+  customer: { name: string | null; phone: string | null } | null;
   items: {
     productName: string;
     quantity: number;
@@ -160,4 +163,14 @@ export type TrackedOrder = {
     notes: string | null;
   }[];
   events: { toStatus: OrderStatus; createdAt: string }[];
+};
+
+/** GET /locals/:id/customers?q=… */
+export type CustomerMatch = {
+  id: string;
+  name: string | null;
+  phone: string;
+  address: string | null;
+  /** Cuántos pedidos hizo. */
+  orders: number;
 };

@@ -16,6 +16,9 @@ import {
 } from "@dash/core";
 import type { Prisma } from "@dash/db";
 import { PrismaService } from "../prisma.service.js";
+import { OrderCreationService } from "./order-creation.service.js";
+import { OrderNotifierService } from "./order-notifier.service.js";
+import type { StaffOrderInput } from "./orders.schemas.js";
 
 const ACTIVE: OrderStatus[] = ["RECEIVED", "ACCEPTED", "PREPARING", "READY", "ON_THE_WAY"];
 
@@ -30,6 +33,7 @@ const boardSelect = {
   total: true,
   createdAt: true,
   updatedAt: true,
+  customerName: true,
   customer: { select: { name: true, phone: true } },
   items: {
     orderBy: { id: "asc" },
@@ -46,9 +50,12 @@ const boardSelect = {
 type BoardOrder = Prisma.OrderGetPayload<{ select: typeof boardSelect }>;
 
 /** Suma lo que el panel necesita: su columna, a cuáles se puede arrastrar y qué acciones ofrecer. */
-function toBoardOrder(order: BoardOrder) {
+function toBoardOrder({ customerName, customer, ...order }: BoardOrder) {
+  // El nombre con el que se hizo el pedido; los pedidos de mostrador pueden no tener teléfono.
+  const name = customerName ?? customer?.name ?? null;
   return {
     ...order,
+    customer: name || customer ? { name, phone: customer?.phone ?? null } : null,
     column: boardColumn(order.status),
     reachableColumns: reachableColumns(order),
     allowedTransitions: allowedTransitions(order),
@@ -57,7 +64,37 @@ function toBoardOrder(order: BoardOrder) {
 
 @Injectable()
 export class OrdersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly creation: OrderCreationService,
+    private readonly notifier: OrderNotifierService,
+  ) {}
+
+  /**
+   * Pedido que carga alguien del local (teléfono o mostrador). Puede ser de cualquier modalidad que
+   * el local tenga activa, incluida la mesa, y por defecto entra directo a la cocina.
+   */
+  async createFromPanel(localId: string, input: StaffOrderInput, actor: { userId: string }) {
+    const local = await this.prisma.db.local.findUniqueOrThrow({
+      where: { id: localId },
+      select: { modules: true },
+    });
+    if (!(local.modules as string[]).includes(input.type)) {
+      throw new BadRequestException("El local no tiene activa esa modalidad.");
+    }
+    const { id } = await this.creation.create({
+      localId,
+      type: input.type,
+      source: "STAFF",
+      createdBy: { actor: "USER", userId: actor.userId },
+      customer: input.customer ?? {},
+      address: input.type === "DELIVERY" ? input.address! : null,
+      notes: input.notes ?? null,
+      items: input.items,
+      sendToKitchen: input.sendToKitchen,
+    });
+    return this.get(localId, id);
+  }
 
   /** Tablero: los pedidos en curso y los entregados hoy (en la zona horaria del local). */
   async board(localId: string) {
@@ -114,6 +151,7 @@ export class OrdersService {
       throw new BadRequestException(`El pedido no puede pasar de ${order.status} a ${to}`);
     }
     await this.apply(localId, id, order.status, [to], actor, note);
+    await this.notifier.statusChanged(id);
     return this.get(localId, id);
   }
 
@@ -128,6 +166,7 @@ export class OrdersService {
       throw new BadRequestException(`El pedido no puede pasar de ${order.status} a ${column}`);
     }
     await this.apply(localId, id, order.status, path, actor);
+    await this.notifier.statusChanged(id);
     return this.get(localId, id);
   }
 

@@ -91,14 +91,16 @@ model Local {
   branding      Json? // logo, colores
   agentSettings Json? // nombre del agente, tono, mensaje fuera de horario
 
-  openingHours OpeningHours[]
-  categories   Category[]
-  products     Product[]
-  optionGroups OptionGroup[]
-  customers    Customer[]
-  orders       Order[]
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
+  openingHours  OpeningHours[]
+  categories    Category[]
+  products      Product[]
+  optionGroups  OptionGroup[]
+  customers     Customer[]
+  orders        Order[]
+  conversations Conversation[]
+  cartDrafts    CartDraft[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 }
 
 enum Module {
@@ -218,6 +220,9 @@ model Order {
   number          Int // número correlativo por local (#1, #2…)
   customerId      String?
   customer        Customer?    @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  // El nombre con el que se hizo este pedido. Queda fijo aunque el cliente después pida con otro
+  // nombre, y permite pedidos de mostrador con nombre pero sin teléfono.
+  customerName    String?
   type            OrderType
   status          OrderStatus  @default(RECEIVED)
   source          OrderSource
@@ -290,4 +295,35 @@ model OrderItem {
   notes       String?
 
   @@index([orderId])
+}
+
+// Conversación del agente con un cliente (por WhatsApp o desde el simulador del panel).
+// Guarda los últimos mensajes y el pedido que se está armando, así sobrevive a reinicios.
+model Conversation {
+  id        String   @id @default(cuid())
+  localId   String
+  local     Local    @relation(fields: [localId], references: [id], onDelete: Cascade)
+  phone     String // del cliente, solo dígitos (formato WhatsApp)
+  messages  Json     @default("[]") // [{ role, content, toolCalls?, toolName? }], los últimos
+  draft     Json     @default("[]") // líneas del pedido en armado: [{ productId, quantity, optionIds, notes }]
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  @@unique([localId, phone])
+}
+
+// Pedido armado en la carta online para terminarlo por WhatsApp: la carta guarda lo elegido y le
+// da al cliente un código corto para mandarle al agente ("Quiero hacer este pedido: K7Q2X").
+// El agente carga el pedido por el código: no interpreta texto y nadie puede tocar los precios.
+model CartDraft {
+  id        String    @id @default(cuid())
+  localId   String
+  local     Local     @relation(fields: [localId], references: [id], onDelete: Cascade)
+  code      String // 5 letras y números, sin los que se confunden (0/O, 1/I)
+  items     Json // [{ productId, quantity, optionIds, notes }]
+  usedBy    String? // teléfono que lo cargó en la conversación
+  createdAt DateTime  @default(now())
+  usedAt    DateTime?
+
+  @@unique([localId, code])
 }

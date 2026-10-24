@@ -3,8 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { type ApiError, apiFetch } from "@/lib/api";
+import { normalizePhone } from "@/lib/carta";
 import { parseMoney } from "@/lib/menu-format";
-import type { BoardColumn } from "@/lib/types";
+import type { BoardColumn, CustomerMatch } from "@/lib/types";
 
 // Acciones del panel. Cada una llama a la API, que valida los datos y aísla cada local.
 // Todavía no hay login: cuando lo haya, cada acción tiene que verificar la sesión antes de llamar a la API.
@@ -257,4 +258,105 @@ export async function deleteOption(formData: FormData) {
     method: "DELETE",
   });
   revalidatePanel();
+}
+
+// ── Pedidos cargados desde el panel ──
+
+export type PanelOrderInput = {
+  type: "DELIVERY" | "TAKEAWAY" | "DINE_IN";
+  name: string;
+  phone: string;
+  address: string;
+  notes: string;
+  sendToKitchen: boolean;
+  items: { productId: string; quantity: number; optionIds: string[]; notes?: string }[];
+};
+
+export type PanelOrderResult =
+  { ok: true; number: number } | { ok: false; error: string; fieldErrors: Record<string, string> };
+
+const ORDER_FIELD = {
+  "customer.name": "name",
+  "customer.phone": "phone",
+  address: "address",
+} as const;
+
+/** Pedido que toma alguien del local (por teléfono o en el mostrador). */
+export async function createPanelOrder(
+  localId: string,
+  input: PanelOrderInput,
+): Promise<PanelOrderResult> {
+  const result = await apiFetch<{ number: number }>(
+    `/locals/${encodeURIComponent(localId)}/orders`,
+    {
+      method: "POST",
+      body: {
+        type: input.type,
+        customer: {
+          name: input.name.trim() || undefined,
+          phone: input.phone.trim() ? normalizePhone(input.phone) : "",
+        },
+        address: input.type === "DELIVERY" ? input.address : undefined,
+        notes: input.notes.trim() || undefined,
+        items: input.items,
+        sendToKitchen: input.sendToKitchen,
+      },
+    },
+  );
+  if (result.ok) {
+    revalidatePanel();
+    return { ok: true, number: result.data.number };
+  }
+  const fieldErrors: Record<string, string> = {};
+  for (const issue of result.error.issues ?? []) {
+    const field = ORDER_FIELD[issue.path as keyof typeof ORDER_FIELD];
+    if (field) fieldErrors[field] = issue.message;
+  }
+  return {
+    ok: false,
+    fieldErrors,
+    error:
+      Object.keys(fieldErrors).length > 0 ? "Revisá los datos marcados." : result.error.message,
+  };
+}
+
+/** Clientes del local que coinciden con lo escrito (teléfono o nombre). */
+export async function searchCustomers(localId: string, query: string): Promise<CustomerMatch[]> {
+  const result = await apiFetch<CustomerMatch[]>(
+    `/locals/${encodeURIComponent(localId)}/customers?q=${encodeURIComponent(query)}`,
+  );
+  return result.ok ? result.data : [];
+}
+
+// ── Simulador del agente de WhatsApp ──
+
+export type AgentMessage = { role: "user" | "assistant"; content: string };
+
+const conversationPath = (localId: string, phone: string) =>
+  `/locals/${encodeURIComponent(localId)}/agent/conversations/${encodeURIComponent(phone.replace(/\D/g, ""))}`;
+
+/** La conversación guardada con ese teléfono de prueba. */
+export async function agentConversation(localId: string, phone: string): Promise<AgentMessage[]> {
+  const result = await apiFetch<{ messages: AgentMessage[] }>(conversationPath(localId, phone));
+  return result.ok ? result.data.messages : [];
+}
+
+/** Le escribe al agente como si fuera un cliente. Si confirma un pedido, entra a la comanda. */
+export async function agentSend(
+  localId: string,
+  phone: string,
+  text: string,
+): Promise<{ ok: true; reply: string } | { ok: false; error: string }> {
+  const result = await apiFetch<{ reply: string }>(`${conversationPath(localId, phone)}/messages`, {
+    method: "POST",
+    body: { text },
+  });
+  if (!result.ok) return { ok: false, error: result.error.message };
+  revalidatePanel();
+  return { ok: true, reply: result.data.reply };
+}
+
+/** Borra la conversación (y el pedido a medio armar) para empezar de cero. */
+export async function agentReset(localId: string, phone: string) {
+  await apiFetch(conversationPath(localId, phone), { method: "DELETE" });
 }

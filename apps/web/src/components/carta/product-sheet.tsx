@@ -132,7 +132,7 @@ function ProductForm({ product, onDone }: { product: PublicProduct; onDone: () =
                         checked={checked}
                         disabled={full && !checked}
                         onChange={() => toggle(group, option.id)}
-                        className="size-5 accent-[var(--primary)]"
+                        className="size-5 accent-primary"
                       />
                       <span className="flex-1 font-medium">{option.name}</span>
                       {delta !== 0 && (
