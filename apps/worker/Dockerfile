@@ -1,5 +1,5 @@
 # Imagen del worker (BullMQ). Se construye desde la raíz del monorepo:
-#   docker build -f apps/worker/Dockerfile -t apunto-worker .
+#   docker build -f apps/worker/Dockerfile -t platon-worker .
 ARG NODE_IMAGE=node:24.22.1-bookworm-slim
 
 FROM ${NODE_IMAGE} AS base

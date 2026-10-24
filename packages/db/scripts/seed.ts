@@ -22,7 +22,7 @@ const SLUG = "kaido";
 const ACCOUNT_ID = "account-kaido";
 
 // Administrador del local. En una base publicada, pasar SEED_ADMIN_PASSWORD con una contraseña fuerte.
-const ADMIN_EMAIL = "kaido@apunto.app";
+const ADMIN_EMAIL = "kaido@holaplaton.com";
 const DEV_PASSWORD = "kaido-demo-2026";
 const adminPassword = process.env.SEED_ADMIN_PASSWORD || DEV_PASSWORD;
 

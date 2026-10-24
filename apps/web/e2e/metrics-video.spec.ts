@@ -6,14 +6,14 @@ const canPlayH264 = (page: Page) =>
     () => document.createElement("video").canPlayType('video/mp4; codecs="avc1.640028"') !== "",
   );
 
-const video = (page: Page) => page.locator('video[src="/videos/metricas-a-punto.mp4"]');
+const video = (page: Page) => page.locator('video[src="/videos/metricas-platon.mp4"]');
 const isPlaying = (page: Page) =>
   video(page).evaluate((v: HTMLVideoElement) => !v.paused && v.currentTime > 0);
 
 test("el video de métricas está en la portada con su descripción", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Mirá cómo viene tu local." })).toBeVisible();
-  await expect(video(page)).toHaveAttribute("poster", "/videos/metricas-a-punto-poster.jpg");
+  await expect(video(page)).toHaveAttribute("poster", "/videos/metricas-platon-poster.jpg");
   await expect(video(page)).toHaveAccessibleDescription(/1\.284 pedidos/);
 });
 

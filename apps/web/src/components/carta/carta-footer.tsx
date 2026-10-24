@@ -2,7 +2,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 /**
- * Firma discreta al pie: la carta es del local; A Punto solo la hace andar.
+ * Firma discreta al pie: la carta es del local; Platón solo la hace andar.
  * En la carta deja lugar abajo para que la tira del ticket no tape nada.
  */
 export function CartaFooter({ spaceForTicket = false }: { spaceForTicket?: boolean }) {
@@ -15,7 +15,7 @@ export function CartaFooter({ spaceForTicket = false }: { spaceForTicket?: boole
     >
       Carta y pedidos con{" "}
       <Link href="/" className="font-semibold text-foreground underline-offset-2 hover:underline">
-        a punto.
+        platón.
       </Link>
     </footer>
   );

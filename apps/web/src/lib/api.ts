@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { getSessionToken } from "./session";
 
-// Cliente de la API de A Punto. Se usa solo del lado del servidor (Server Components y Server Actions).
+// Cliente de la API de Platón. Se usa solo del lado del servidor (Server Components y Server Actions).
 // Manda la sesión del usuario; si la API dice que no hay sesión válida, lleva al login.
 export const API_URL = process.env.API_URL ?? "http://localhost:3001";
 

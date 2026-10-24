@@ -4,7 +4,7 @@ const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const hex = (value: string | undefined) => (value && HEX_COLOR.test(value) ? value : undefined);
 
 /**
- * La carta se viste con la identidad del local (no con la de A Punto): su fondo, su color y su
+ * La carta se viste con la identidad del local (no con la de Platón): su fondo, su color y su
  * segundo color. Todo se deriva de esos tres valores, así cualquier local queda bien sin diseñarlo.
  * Los colores se validan porque terminan dentro de un <style>.
  */

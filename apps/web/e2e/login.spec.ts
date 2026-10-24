@@ -29,7 +29,7 @@ test("desde la portada entra al panel con la marca del local, y sale", async ({ 
   await page.getByLabel("Contraseña").fill(ADMIN.password);
   await page.getByRole("button", { name: "Ingresar" }).click();
 
-  // Con un solo local, va directo a sus pedidos: "a punto. × Kaidō".
+  // Con un solo local, va directo a sus pedidos: "platón. × Kaidō".
   await expect(page).toHaveURL("/panel/local-demo/pedidos");
   const header = page.getByRole("banner");
   await expect(header.getByRole("link", { name: "Inicio del panel" })).toBeVisible();

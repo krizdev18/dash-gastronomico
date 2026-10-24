@@ -13,7 +13,7 @@ datasource db {
 
 // ── Cuentas, usuarios y acceso ─────────────────────────────────
 
-/// Cliente de A Punto: un local o una cadena con varias sedes (Kaidō: Caballito y Distrito T).
+/// Cliente de Platón: un local o una cadena con varias sedes (Kaidō: Caballito y Distrito T).
 model Account {
   id        String   @id @default(cuid())
   name      String

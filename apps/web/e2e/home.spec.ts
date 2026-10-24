@@ -2,8 +2,8 @@ import { expect, test } from "@playwright/test";
 
 test("la portada carga y lleva al login", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveTitle("A Punto");
-  await expect(page.getByRole("heading", { name: "Tu local, a punto." })).toBeVisible();
+  await expect(page).toHaveTitle("Platón");
+  await expect(page.getByRole("heading", { name: "Tu local, al toque." })).toBeVisible();
   await page.getByRole("link", { name: "Ingresar a mi local" }).click();
   await expect(page).toHaveURL("/login");
 });

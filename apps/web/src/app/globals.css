@@ -55,7 +55,7 @@
 }
 
 /*
- * Identidad A Punto (apunto.app): mantel de fondo, tarjetas blancas, tinta para el texto
+ * Identidad Platón: mantel de fondo, tarjetas blancas, tinta para el texto
  * y pimentón como acento. Tipografía Bricolage Grotesque.
  */
 :root {
@@ -96,7 +96,7 @@
   --sidebar-ring: oklch(0.708 0 0);
 }
 
-/* Variante "sobre oscuro" de A Punto: fondo tinta. No se usa todavía; queda lista para un modo oscuro. */
+/* Variante "sobre oscuro" de Platón: fondo tinta. No se usa todavía; queda lista para un modo oscuro. */
 .dark {
   color-scheme: dark;
   --background: #16181d;
@@ -145,7 +145,7 @@
   html {
     @apply font-sans;
   }
-  /* Titulares A Punto: Bricolage pesada y con las letras juntas, como el logotipo. */
+  /* Titulares Platón: Bricolage pesada y con las letras juntas, como el logotipo. */
   .font-display {
     font-weight: 750;
     letter-spacing: -0.035em;

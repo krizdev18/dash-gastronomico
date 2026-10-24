@@ -214,7 +214,7 @@ export function PanelDemo() {
             <span className="size-2.5 rounded-full bg-foreground/15" />
           </span>
           <span className="mx-auto rounded-full bg-muted px-4 py-1 font-mono text-[11px] text-muted-foreground">
-            apunto.app/panel/kaido/carta
+            holaplaton.com/panel/kaido/carta
           </span>
           <span className="w-10" />
         </div>

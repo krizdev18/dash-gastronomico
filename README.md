@@ -42,7 +42,7 @@ Comprobar que todo responde:
 - API: http://localhost:3001/health → `{"status":"ok","db":"ok"}`
 - Worker: en la consola aparece `Worker listo (Redis OK, ...)`
 - Base de datos: `pnpm db:check`
-- Panel del local demo, Kaidō Café (después de `pnpm db:seed`): http://localhost:3000/login con `kaido@apunto.app` / `kaido-demo-2026`. En una base publicada, el seed se corre con `SEED_ADMIN_PASSWORD` para usar una contraseña propia.
+- Panel del local demo, Kaidō Café (después de `pnpm db:seed`): http://localhost:3000/login con `kaido@holaplaton.com` / `kaido-demo-2026`. En una base publicada, el seed se corre con `SEED_ADMIN_PASSWORD` para usar una contraseña propia.
 
 ## Scripts
 

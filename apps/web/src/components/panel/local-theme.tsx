@@ -4,7 +4,7 @@ const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
 /**
  * Aplica el color de marca del local como acento del panel (botones, subrayados, foco).
- * Solo afecta lo que está dentro de [data-local-theme], así la portada y el logo de A Punto no cambian.
+ * Solo afecta lo que está dentro de [data-local-theme], así la portada y el logo de Platón no cambian.
  * - El color se usa tal cual para rellenos; el texto encima es blanco o tinta según su luminosidad.
  * - Como texto (--primary-ink) se oscurece si hace falta, para leerse sobre el mantel.
  */

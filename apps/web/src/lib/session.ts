@@ -2,7 +2,7 @@ import { cookies, headers } from "next/headers";
 
 // La sesión vive en una cookie httpOnly: el navegador la manda sola y JavaScript no la puede leer.
 // La web la reenvía a la API como `Authorization: Bearer`, y la API es la que valida.
-export const SESSION_COOKIE = "apunto_session";
+export const SESSION_COOKIE = "platon_session";
 
 export async function getSessionToken(): Promise<string | undefined> {
   return (await cookies()).get(SESSION_COOKIE)?.value;

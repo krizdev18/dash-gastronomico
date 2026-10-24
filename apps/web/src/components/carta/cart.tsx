@@ -30,7 +30,7 @@ const EMPTY: CartState = { lines: [], printed: 0, lastKey: null };
  * tarde, su pedido sigue ahí. Se sincroniza entre pestañas.
  */
 function createCartStore(slug: string) {
-  const storageKey = `apunto:carrito:${slug}`;
+  const storageKey = `platon:carrito:${slug}`;
   let state: CartState | null = null;
   const listeners = new Set<() => void>();
 

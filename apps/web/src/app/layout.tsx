@@ -14,8 +14,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "A Punto",
-  description: "Tu local, a punto. Carta, pedidos y atención por WhatsApp en un solo panel.",
+  title: "Platón",
+  description:
+    "Platón: la inteligencia de tu local. Carta online, pedidos y atención por WhatsApp en un solo panel.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

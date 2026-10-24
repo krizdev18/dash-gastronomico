@@ -7,7 +7,7 @@ import { PanelNav } from "@/components/panel/panel-nav";
 import { apiGet } from "@/lib/api";
 import type { Local, Me } from "@/lib/types";
 
-/** "A Punto × <local>": la marca del local al lado de la de A Punto, con su color de acento. */
+/** "Platón × <local>": la marca del local al lado de la de Platón, con su color de acento. */
 async function LocalBrand({ params }: { params: Promise<{ localId: string }> }) {
   const { localId } = await params;
   const local = await apiGet<Local>(`/locals/${localId}`);

@@ -37,7 +37,7 @@ export default function Home() {
           Gestión para locales gastronómicos
         </p>
         <h1 className="max-w-4xl font-display text-6xl leading-[0.95] sm:text-8xl">
-          Tu local, <span className="text-primary-ink">a punto.</span>
+          Tu local, <span className="text-primary-ink">al toque.</span>
         </h1>
         <p className="max-w-xl text-lg text-muted-foreground">
           Un panel para gestionar la carta, los pedidos y el agente que atiende por WhatsApp.

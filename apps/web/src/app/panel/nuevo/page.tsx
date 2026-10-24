@@ -5,7 +5,7 @@ import { NewLocalForm } from "@/components/panel/new-local-form";
 import { apiGet } from "@/lib/api";
 import type { Me } from "@/lib/types";
 
-export const metadata = { title: "Creá tu local · A Punto" };
+export const metadata = { title: "Creá tu local · Platón" };
 
 /** Después de registrarse (o para sumar otra sede): se crea el local y se pasa a Ajustes. */
 export default function NuevoLocalPage() {

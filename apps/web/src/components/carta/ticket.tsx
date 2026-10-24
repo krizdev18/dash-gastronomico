@@ -12,7 +12,7 @@ import { Sheet, SheetClose } from "./sheet";
 type OrderType = "DELIVERY" | "TAKEAWAY";
 type Customer = { name: string; phone: string; address: string };
 
-const customerKey = (slug: string) => `apunto:cliente:${slug}`;
+const customerKey = (slug: string) => `platon:cliente:${slug}`;
 function savedCustomer(slug: string): Customer {
   try {
     return {

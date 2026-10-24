@@ -108,7 +108,7 @@ function FirstSteps({ local, welcome }: { local: Local; welcome: boolean }) {
       <p className="mt-1 text-sm text-muted-foreground">
         {pending === 0
           ? "Está todo listo: compartí tu carta y empezá a recibir pedidos."
-          : `Te ${pending === 1 ? "falta 1 paso" : `faltan ${pending} pasos`} para dejarlo a punto.`}
+          : `Te ${pending === 1 ? "falta 1 paso" : `faltan ${pending} pasos`} para dejarlo listo.`}
       </p>
       <ol className="mt-4 grid gap-2">
         {steps.map((step) => (

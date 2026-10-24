@@ -55,8 +55,8 @@ export function MetricsVideo() {
       <video
         ref={videoRef}
         className="block aspect-video w-full"
-        src="/videos/metricas-a-punto.mp4"
-        poster="/videos/metricas-a-punto-poster.jpg"
+        src="/videos/metricas-platon.mp4"
+        poster="/videos/metricas-platon-poster.jpg"
         width={1920}
         height={1080}
         muted
@@ -68,7 +68,7 @@ export function MetricsVideo() {
         onPause={() => setPlaying(false)}
       />
       <figcaption id={descriptionId} className="sr-only">
-        Video con datos de ejemplo de las métricas de A Punto: 1.284 pedidos en el mes (18% más que
+        Video con datos de ejemplo de las métricas de Platón: 1.284 pedidos en el mes (18% más que
         el mes anterior), ticket promedio de $ 9.850 y 62% de los pedidos por WhatsApp. El sábado es
         el día con más pedidos (284). Lo más pedido: capuccino (412), torta vasca (268), flat white
         (231), medialunas (196) y tostado (154).
