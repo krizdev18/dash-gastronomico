@@ -52,6 +52,15 @@ export default function Home() {
             Ingresar a mi local
             <ArrowRight aria-hidden />
           </Link>
+          <Link
+            href="/registro"
+            className={cn(
+              buttonVariants({ size: "lg", variant: "outline" }),
+              "h-11 px-5 text-base font-semibold",
+            )}
+          >
+            Registrá tu local
+          </Link>
         </div>
       </section>
 

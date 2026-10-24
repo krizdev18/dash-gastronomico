@@ -89,6 +89,11 @@ model Local {
   modules       Module[]    @default([DELIVERY, TAKEAWAY])
   orderTypes    OrderType[] @default([DELIVERY, TAKEAWAY])
   branding      Json? // logo, colores
+  // Logo que sube el local desde Ajustes: se guarda en la base (logos chicos) y se sirve por la
+  // carta. Si no hay, se usa branding.logoUrl (los locales cargados a mano, como el demo).
+  logo          Bytes?
+  logoType      String? // image/png, image/jpeg, image/webp
+  logoUpdatedAt DateTime?
   agentSettings Json? // nombre del agente, tono, mensaje fuera de horario
 
   openingHours  OpeningHours[]

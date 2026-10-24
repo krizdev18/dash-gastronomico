@@ -13,9 +13,21 @@ export type Local = {
   branding: {
     primaryColor?: string;
     secondaryColor?: string;
+    backgroundColor?: string;
     tagline?: string;
+    instagram?: string;
     logoUrl?: string | null;
   } | null;
+  /** Cómo atiende el agente de WhatsApp. */
+  agentSettings: {
+    name?: string;
+    tone?: string;
+    address?: string;
+    deliveryInfo?: string;
+    closedMessage?: string;
+  } | null;
+  openingHours: OpeningHours[];
+  _count: { products: number };
 };
 
 export type Role = "OWNER" | "MANAGER" | "CASHIER" | "KITCHEN";

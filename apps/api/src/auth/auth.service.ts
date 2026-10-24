@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { Injectable } from "@nestjs/common";
-import { hashPassword, needsRehash, verifyPassword, type Role } from "@dash/db";
+import { hashPassword, needsRehash, Prisma, verifyPassword, type Role } from "@dash/db";
 import { PrismaService } from "../prisma.service.js";
 
 const SESSION_DAYS = 30;
@@ -55,20 +55,44 @@ export class AuthService {
       return { status: "invalid" };
     }
 
-    const token = randomBytes(32).toString("base64url");
-    const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
     // Si la contraseña se guardó con parámetros viejos, se aprovecha que la tenemos para actualizarla.
     const passwordHash = needsRehash(user.passwordHash) ? await hashPassword(password) : undefined;
-    await this.prisma.db.$transaction([
-      this.prisma.db.user.update({
-        where: { id: user.id },
-        data: { failedLogins: 0, lockedUntil: null, passwordHash },
-      }),
-      this.prisma.db.session.create({
-        data: { tokenHash: hashToken(token), userId: user.id, expiresAt },
-      }),
-    ]);
-    return { status: "ok", token, expiresAt };
+    await this.prisma.db.user.update({
+      where: { id: user.id },
+      data: { failedLogins: 0, lockedUntil: null, passwordHash },
+    });
+    return { status: "ok", ...(await this.createSession(user.id)) };
+  }
+
+  /**
+   * Alta de un usuario nuevo (el dueño de un local que se registra solo). Queda con la sesión
+   * iniciada; después crea su local. Devuelve null si ya hay una cuenta con ese email.
+   */
+  async register(name: string, email: string, password: string) {
+    try {
+      const user = await this.prisma.db.user.create({
+        data: {
+          name,
+          email: email.trim().toLowerCase(),
+          passwordHash: await hashPassword(password),
+        },
+      });
+      return this.createSession(user.id);
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  private async createSession(userId: string) {
+    const token = randomBytes(32).toString("base64url");
+    const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
+    await this.prisma.db.session.create({
+      data: { tokenHash: hashToken(token), userId, expiresAt },
+    });
+    return { token, expiresAt };
   }
 
   async logout(token: string) {

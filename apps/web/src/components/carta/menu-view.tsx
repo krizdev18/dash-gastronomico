@@ -46,6 +46,11 @@ export function MenuView({ menu }: { menu: PublicMenu }) {
       <CategoryNav names={categories.map((category) => category.name)} />
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-5 pt-4 pb-12">
+        {categories.length === 0 && (
+          <p className="mt-16 text-center text-lg text-muted-foreground">
+            Estamos armando la carta. Volvé en un ratito.
+          </p>
+        )}
         {categories.map((category, index) => (
           <section
             key={category.id ?? "otros"}

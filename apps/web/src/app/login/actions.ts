@@ -30,10 +30,11 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   redirect(await homeFor(token));
 }
 
-/** Con un solo local va directo a su panel; con varios, a elegir. */
+/** Con un solo local va directo a su panel; con varios, a elegir; sin ninguno, a crear el suyo. */
 async function homeFor(token: string) {
   const me = await apiFetch<Me>("/auth/me", { token });
   const memberships = me.ok ? me.data.memberships : [];
+  if (memberships.length === 0) return "/panel/nuevo";
   return memberships.length === 1 ? `/panel/${memberships[0]!.localId}/pedidos` : "/panel";
 }
 

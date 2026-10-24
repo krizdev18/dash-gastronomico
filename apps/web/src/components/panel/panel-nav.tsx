@@ -9,6 +9,7 @@ const sections = [
   { href: "carta", label: "Carta" },
   { href: "opciones", label: "Opciones" },
   { href: "agente", label: "Agente" },
+  { href: "ajustes", label: "Ajustes" },
 ];
 
 /** Pestañas del panel: la activa en tinta, con el subrayado en el color de acento. */

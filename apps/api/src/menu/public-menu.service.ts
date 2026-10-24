@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import type { Prisma } from "@dash/db";
+import { withLogoUrl } from "../locals/locals.service.js";
 import { PrismaService } from "../prisma.service.js";
 
 // Solo lo que el cliente puede pedir: disponible y con stock (o sin control de stock).
@@ -50,6 +51,7 @@ export class PublicMenuService {
         whatsappPhone: true,
         timezone: true,
         branding: true,
+        logoUpdatedAt: true,
         orderTypes: true,
         openingHours: {
           orderBy: [{ dayOfWeek: "asc" }, { opensAt: "asc" }],
@@ -59,7 +61,7 @@ export class PublicMenuService {
     });
     if (!local) throw new NotFoundException("Carta no encontrada");
 
-    const { id: localId, ...publicLocal } = local;
+    const { id: localId, ...publicLocal } = withLogoUrl(local);
     const [categories, products] = await Promise.all([
       this.prisma.db.category.findMany({
         where: { localId },

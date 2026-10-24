@@ -1,5 +1,6 @@
 import {
   Body,
+  ConflictException,
   Controller,
   Get,
   HttpCode,
@@ -18,6 +19,12 @@ import { type AuthenticatedRequest, SessionGuard } from "./session.guard.js";
 const loginSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email()),
   password: z.string().min(1).max(200),
+});
+
+const registerSchema = z.object({
+  name: z.string().trim().min(2, "Decinos tu nombre").max(80),
+  email: z.string().trim().toLowerCase().pipe(z.email("Revisá el email")),
+  password: z.string().min(8, "La contraseña tiene que tener al menos 8 caracteres").max(200),
 });
 
 @Controller("auth")
@@ -39,6 +46,22 @@ export class AuthController {
     if (result.status === "invalid")
       throw new UnauthorizedException("Email o contraseña incorrectos");
     return { token: result.token, expiresAt: result.expiresAt };
+  }
+
+  /** Registro abierto: cualquiera crea su cuenta y después su local. Queda con la sesión iniciada. */
+  @Post("register")
+  async register(
+    @Body(new ZodValidationPipe(registerSchema)) body: z.infer<typeof registerSchema>,
+  ) {
+    const session = await this.auth.register(body.name, body.email, body.password);
+    if (!session) {
+      throw new ConflictException({
+        statusCode: 409,
+        message: "Ya hay una cuenta con ese email. Probá ingresar.",
+        issues: [{ path: "email", message: "Ya hay una cuenta con ese email" }],
+      });
+    }
+    return session;
   }
 
   @Post("logout")

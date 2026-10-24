@@ -20,6 +20,15 @@ export default function LoginPage() {
           </p>
         </div>
         <LoginForm />
+        <p className="text-center text-sm text-muted-foreground">
+          ¿Todavía no usás A Punto?{" "}
+          <Link
+            href="/registro"
+            className="font-semibold text-foreground underline-offset-4 hover:underline"
+          >
+            Registrá tu local
+          </Link>
+        </p>
       </div>
     </main>
   );
