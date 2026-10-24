@@ -41,7 +41,8 @@ jobs:
           node-version: 24.22.1
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @dash/db build
+      # Los paquetes del monorepo que usan la API y la web: el cliente de Prisma y las reglas (core).
+      - run: pnpm --filter @dash/db --filter @dash/core build
       - run: pnpm --filter @dash/api test:e2e
 
   web-e2e:
@@ -68,7 +69,8 @@ jobs:
           node-version: 24.22.1
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @dash/db build
+      # Los paquetes del monorepo que usan la API y la web: el cliente de Prisma y las reglas (core).
+      - run: pnpm --filter @dash/db --filter @dash/core build
       - run: pnpm --filter @dash/db exec prisma migrate deploy
       - run: pnpm --filter @dash/web exec cross-env PLAYWRIGHT_BROWSERS_PATH=0 playwright install --with-deps
       - run: pnpm --filter @dash/web test:e2e

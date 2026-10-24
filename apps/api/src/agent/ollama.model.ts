@@ -7,6 +7,13 @@ import {
   type ToolDefinition,
 } from "./chat-model.js";
 
+type HttpResponse = {
+  ok: boolean;
+  status: number;
+  text(): Promise<string>;
+  json(): Promise<unknown>;
+};
+
 type OllamaMessage = {
   role: string;
   content: string;
@@ -45,30 +52,32 @@ export class OllamaModel implements ChatModel {
     tools: ToolDefinition[],
     think: boolean,
   ): Promise<ChatReply> {
-    let res: Response;
-    try {
-      res = await fetch(`${this.baseUrl}/api/chat`, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          ...(this.apiKey ? { authorization: `Bearer ${this.apiKey}` } : {}),
-        },
-        signal: AbortSignal.timeout(this.timeoutMs),
-        body: JSON.stringify({
-          model: this.model,
-          stream: false,
-          think,
-          // Bajo: queremos que siga las instrucciones, no creatividad.
-          options: { temperature: 0.3, num_ctx: 8192 },
-          messages: messages.map(toOllama),
-          tools: tools.map((tool) => ({ type: "function", function: tool })),
-        }),
-      });
-    } catch (error) {
-      throw new ChatModelUnavailableError(
-        `Ollama no responde en ${this.baseUrl}: ${String(error)}`,
-      );
-    }
+    // En el build de Vercel el tipo global `Response` queda vacío (sin ok, status, json…): se usa
+    // un tipo mínimo propio con lo que hace falta.
+    const res: HttpResponse = await fetch(`${this.baseUrl}/api/chat`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        ...(this.apiKey ? { authorization: `Bearer ${this.apiKey}` } : {}),
+      },
+      signal: AbortSignal.timeout(this.timeoutMs),
+      body: JSON.stringify({
+        model: this.model,
+        stream: false,
+        think,
+        // Bajo: queremos que siga las instrucciones, no creatividad.
+        options: { temperature: 0.3, num_ctx: 8192 },
+        messages: messages.map(toOllama),
+        tools: tools.map((tool) => ({ type: "function", function: tool })),
+      }),
+    }).then(
+      (response) => response as unknown as HttpResponse,
+      (error: unknown) => {
+        throw new ChatModelUnavailableError(
+          `Ollama no responde en ${this.baseUrl}: ${String(error)}`,
+        );
+      },
+    );
     if (!res.ok) {
       throw new ChatModelUnavailableError(`Ollama respondió ${res.status}: ${await res.text()}`);
     }
