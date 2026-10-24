@@ -112,7 +112,7 @@ export function AgentChat({ localId }: { localId: string }) {
 
       <section
         aria-label="Conversación"
-        className="flex h-[60vh] min-h-96 flex-col overflow-hidden rounded-2xl border bg-[#efeae2]"
+        className="flex h-[60vh] min-h-96 flex-col overflow-hidden rounded-2xl border bg-[#efeae2] dark:bg-[#0b141a]"
       >
         <div className="flex-1 overflow-y-auto p-4">
           {messages.length === 0 && !pending && (
@@ -128,8 +128,8 @@ export function AgentChat({ localId }: { localId: string }) {
                 className={cn(
                   "max-w-[85%] rounded-xl px-3 py-2 text-sm whitespace-pre-wrap shadow-sm",
                   message.role === "user"
-                    ? "justify-self-end rounded-tr-sm bg-[#d9fdd3] text-[#111b21]"
-                    : "justify-self-start rounded-tl-sm bg-white text-[#111b21]",
+                    ? "justify-self-end rounded-tr-sm bg-[#d9fdd3] text-[#111b21] dark:bg-[#005c4b] dark:text-[#e9edef]"
+                    : "justify-self-start rounded-tl-sm bg-white text-[#111b21] dark:bg-[#202c33] dark:text-[#e9edef]",
                 )}
               >
                 <span className="sr-only">
@@ -141,7 +141,7 @@ export function AgentChat({ localId }: { localId: string }) {
             {pending && (
               <li
                 role="status"
-                className="justify-self-start rounded-xl rounded-tl-sm bg-white px-3 py-2 text-sm text-[#667781] italic shadow-sm"
+                className="justify-self-start rounded-xl rounded-tl-sm bg-white px-3 py-2 text-sm text-[#667781] italic shadow-sm dark:bg-[#202c33] dark:text-[#8696a0]"
               >
                 escribiendo…
               </li>
@@ -155,7 +155,7 @@ export function AgentChat({ localId }: { localId: string }) {
             {error}
           </p>
         )}
-        <form onSubmit={send} className="flex gap-2 border-t bg-[#f0f2f5] p-3">
+        <form onSubmit={send} className="flex gap-2 border-t bg-[#f0f2f5] p-3 dark:bg-[#202c33]">
           <label htmlFor={`${id}-text`} className="sr-only">
             Mensaje
           </label>
@@ -165,7 +165,7 @@ export function AgentChat({ localId }: { localId: string }) {
             onChange={(event) => setText(event.target.value)}
             placeholder="Escribí un mensaje"
             autoComplete="off"
-            className="h-11 flex-1 rounded-full border-0 bg-white px-4 text-sm text-[#111b21] outline-none"
+            className="h-11 flex-1 rounded-full border-0 bg-white px-4 text-sm text-[#111b21] outline-none dark:bg-[#2a3942] dark:text-[#e9edef]"
           />
           <button
             type="submit"

@@ -6,15 +6,28 @@ const canPlayH264 = (page: Page) =>
     () => document.createElement("video").canPlayType('video/mp4; codecs="avc1.640028"') !== "",
   );
 
-const video = (page: Page) => page.locator('video[src="/videos/metricas-platon.mp4"]');
+const video = (page: Page) =>
+  page.getByRole("region", { name: /Del WhatsApp a la cocina/ }).locator("video");
 const isPlaying = (page: Page) =>
   video(page).evaluate((v: HTMLVideoElement) => !v.paused && v.currentTime > 0);
 
-test("el video de métricas está en la portada con su descripción", async ({ page }) => {
+test("el video de producto está en la portada, con su descripción", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Mirá cómo viene tu local." })).toBeVisible();
-  await expect(video(page)).toHaveAttribute("poster", "/videos/metricas-platon-poster.jpg");
-  await expect(video(page)).toHaveAccessibleDescription(/1\.284 pedidos/);
+  await expect(
+    page.getByRole("heading", { name: "Del WhatsApp a la cocina, al toque." }),
+  ).toBeVisible();
+  await expect(video(page)).toHaveAttribute("poster", "/videos/platon-poster.jpg");
+  await expect(video(page)).toHaveAttribute("src", "/videos/platon-claro.mp4");
+  await expect(video(page)).toHaveAccessibleDescription(/pedido #42/);
+});
+
+test("en modo oscuro muestra la versión oscura, y cambia con el selector", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  await expect(video(page)).toHaveAttribute("src", "/videos/platon-oscuro.mp4");
+  await page.getByRole("radio", { name: "Modo claro" }).click();
+  await expect(video(page)).toHaveAttribute("src", "/videos/platon-claro.mp4");
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
 });
 
 test("arranca al verse y el botón lo pausa", async ({ page }) => {

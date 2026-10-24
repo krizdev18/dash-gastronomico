@@ -1,7 +1,8 @@
 import { ArrowRight, LayoutDashboard, MessageCircle, UtensilsCrossed } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
-import { MetricsVideo } from "@/components/landing/metrics-video";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { ProductVideo } from "@/components/landing/product-video";
 import { PanelDemo } from "@/components/landing/panel-demo";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -17,20 +18,23 @@ const pieces = [
     icon: MessageCircle,
     title: "Agente en WhatsApp",
     text: "Toma pedidos, responde consultas y conoce tu carta.",
-    ready: false,
+    ready: true,
   },
   {
     icon: LayoutDashboard,
     title: "Pedidos en una pantalla",
     text: "Del mensaje del cliente al ticket de cocina, sin perder nada.",
-    ready: false,
+    ready: true,
   },
 ];
 
 export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-6">
-      <Logo />
+      <header className="flex items-center justify-between gap-4">
+        <Logo />
+        <ThemeToggle />
+      </header>
 
       <section className="flex flex-1 flex-col justify-center gap-8 py-20">
         <p className="text-sm font-medium tracking-[0.08em] text-muted-foreground uppercase">
@@ -69,25 +73,22 @@ export default function Home() {
       </section>
 
       <section
-        aria-labelledby="metricas-titulo"
+        aria-labelledby="como-funciona"
         className="grid items-center gap-8 pb-20 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-12"
       >
         <div className="grid gap-4">
-          <p className="flex flex-wrap items-center gap-2 text-sm font-medium tracking-[0.08em] text-muted-foreground uppercase">
-            Métricas
-            <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs tracking-normal normal-case">
-              Próximamente
-            </span>
+          <p className="text-sm font-medium tracking-[0.08em] text-muted-foreground uppercase">
+            Cómo funciona
           </p>
-          <h2 id="metricas-titulo" className="font-display text-5xl leading-[0.95]">
-            Mirá cómo viene <span className="text-primary-ink">tu local.</span>
+          <h2 id="como-funciona" className="font-display text-5xl leading-[0.95]">
+            Del WhatsApp a la cocina, <span className="text-primary-ink">al toque.</span>
           </h2>
           <p className="text-lg text-muted-foreground">
-            Pedidos del mes, ticket promedio, qué día vendés más y qué es lo que más sale. Todo con
-            los datos de tu local, sin armar planillas.
+            Tu cliente pide por WhatsApp o desde tu carta online, el pedido cae ordenado en la
+            comanda y lo sigue en vivo. Vos mirás cómo crece tu local.
           </p>
         </div>
-        <MetricsVideo />
+        <ProductVideo />
       </section>
 
       <section aria-label="Qué incluye" className="grid gap-4 pb-8 md:grid-cols-3">

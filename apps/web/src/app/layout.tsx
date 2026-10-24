@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Geist_Mono } from "next/font/google";
+import { THEME_SCRIPT } from "@/components/theme/theme-script";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({
@@ -19,9 +20,26 @@ export const metadata: Metadata = {
     "Platón: la inteligencia de tu local. Carta online, pedidos y atención por WhatsApp en un solo panel.",
 };
 
+// La barra del navegador en el celular acompaña el tema: mantel en claro, tinta en oscuro.
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f4f3ef" },
+    { media: "(prefers-color-scheme: dark)", color: "#16181d" },
+  ],
+};
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es" className={`${bricolage.variable} ${geistMono.variable} h-full antialiased`}>
+    // suppressHydrationWarning: el script del tema agrega la clase "dark" antes de que cargue React.
+    <html
+      lang="es"
+      suppressHydrationWarning
+      className={`${bricolage.variable} ${geistMono.variable} h-full antialiased`}
+    >
+      <head>
+        {/* Antes de pintar: así el modo oscuro no arranca con un destello blanco. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

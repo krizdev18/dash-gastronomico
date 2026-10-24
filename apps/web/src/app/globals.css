@@ -96,24 +96,24 @@
   --sidebar-ring: oklch(0.708 0 0);
 }
 
-/* Variante "sobre oscuro" de Platón: fondo tinta. No se usa todavía; queda lista para un modo oscuro. */
+/* Modo oscuro de Platón: fondo tinta y texto mantel (más cálido que el blanco puro). Lo activa la clase "dark" en <html> (components/theme). */
 .dark {
   color-scheme: dark;
   --background: #16181d;
-  --foreground: #ffffff;
+  --foreground: #f4f3ef;
   --card: #1f2128;
-  --card-foreground: #ffffff;
+  --card-foreground: #f4f3ef;
   --popover: #1f2128;
-  --popover-foreground: #ffffff;
+  --popover-foreground: #f4f3ef;
   --primary: #e8492f;
   --primary-foreground: #16181d;
   --primary-ink: #f07a63;
   --secondary: #2a2d35;
-  --secondary-foreground: #ffffff;
+  --secondary-foreground: #f4f3ef;
   --muted: #2a2d35;
   --muted-foreground: #b4b6bd;
   --accent: #3a2420;
-  --accent-foreground: #ffffff;
+  --accent-foreground: #f4f3ef;
   --destructive: #f2685c;
   --success: #3fbf8a;
   --warning: #f2a900;

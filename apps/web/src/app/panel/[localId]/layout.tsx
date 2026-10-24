@@ -4,6 +4,7 @@ import { Logo } from "@/components/brand/logo";
 import { LocalTheme } from "@/components/panel/local-theme";
 import { LogoutButton } from "@/components/panel/logout-button";
 import { PanelNav } from "@/components/panel/panel-nav";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { apiGet } from "@/lib/api";
 import type { Local, Me } from "@/lib/types";
 
@@ -20,8 +21,13 @@ async function LocalBrand({ params }: { params: Promise<{ localId: string }> }) 
           ×
         </span>
         {logoUrl ? (
+          // En modo oscuro va sobre una base clara: los logos suelen estar hechos para fondo claro.
           // eslint-disable-next-line @next/next/no-img-element -- el logo lo carga cada local
-          <img src={logoUrl} alt={local.name} className="h-10 w-auto" />
+          <img
+            src={logoUrl}
+            alt={local.name}
+            className="h-10 w-auto dark:rounded-lg dark:bg-[#f4f3ef] dark:px-1.5 dark:py-1"
+          />
         ) : (
           <span className="flex items-center gap-2">
             <span
@@ -63,6 +69,7 @@ export default function PanelLayout({ children, params }: LayoutProps<"/panel/[l
             <Suspense>
               <UserName />
             </Suspense>
+            <ThemeToggle />
             <LogoutButton />
           </div>
         </div>
