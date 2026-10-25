@@ -293,7 +293,7 @@ try {
     notes?: string;
   };
   type SeedOrder = {
-    customer: { id: string; address: string | null };
+    customer: { id: string; name: string | null; address: string | null };
     type: OrderType;
     source: OrderSource;
     /** Estados por los que pasó, en orden; el último es el actual. */
@@ -449,8 +449,163 @@ try {
     });
   }
 
+  // ── Salón: dos sectores y algunas mesas ocupadas, cada una en un momento distinto ──
+  const salon = await prisma.tableArea.create({
+    data: { localId, name: "Salón", columns: 4, position: 0 },
+  });
+  const vereda = await prisma.tableArea.create({
+    data: { localId, name: "Vereda", columns: 4, position: 1 },
+  });
+  // [nombre, sector, x, y, lugares]
+  const layout: [string, string, number, number, number][] = [
+    ["1", salon.id, 0, 0, 2],
+    ["2", salon.id, 1, 0, 2],
+    ["3", salon.id, 3, 0, 4],
+    ["4", salon.id, 0, 1, 4],
+    ["5", salon.id, 1, 1, 4],
+    ["6", salon.id, 3, 1, 6],
+    ["7", salon.id, 0, 2, 2],
+    ["8", salon.id, 1, 2, 2],
+    ["9", vereda.id, 0, 0, 2],
+    ["10", vereda.id, 1, 0, 2],
+    ["11", vereda.id, 2, 0, 2],
+    ["12", vereda.id, 3, 0, 2],
+  ];
+  const tables = new Map<string, string>();
+  for (const [name, areaId, x, y, seats] of layout) {
+    const table = await prisma.table.create({ data: { localId, areaId, name, x, y, seats } });
+    tables.set(name, table.id);
+  }
+
+  type SeedTable = {
+    table: string;
+    status: "SEATED" | "ATTENDED" | "ORDERED" | "SERVED" | "BILL_REQUESTED";
+    guests: number;
+    /** Hace cuánto llegaron y hace cuánto están en el estado actual. */
+    openedMinutesAgo: number;
+    statusMinutesAgo: number;
+    orders?: { path: OrderStatus[]; minutesAgo: number; items: SeedItem[] }[];
+  };
+  const occupied: SeedTable[] = [
+    // Sin atender hace 7 minutos: el panel la marca como urgente.
+    { table: "2", status: "SEATED", guests: 2, openedMinutesAgo: 7, statusMinutesAgo: 7 },
+    { table: "4", status: "ATTENDED", guests: 3, openedMinutesAgo: 6, statusMinutesAgo: 3 },
+    {
+      table: "6",
+      status: "ORDERED",
+      guests: 5,
+      openedMinutesAgo: 25,
+      statusMinutesAgo: 12,
+      orders: [
+        {
+          path: ["RECEIVED", "ACCEPTED", "PREPARING"],
+          minutesAgo: 12,
+          items: [
+            { product: "Bun de Roast Beef", quantity: 2 },
+            { product: "Ñoquis Soufflé de Parmesano", quantity: 1 },
+            { product: "Ensalada Caesar con Pollo Crispy", quantity: 2 },
+          ],
+        },
+      ],
+    },
+    {
+      table: "9",
+      status: "SERVED",
+      guests: 2,
+      openedMinutesAgo: 40,
+      statusMinutesAgo: 15,
+      orders: [
+        {
+          path: ["RECEIVED", "ACCEPTED", "PREPARING", "READY", "DELIVERED"],
+          minutesAgo: 32,
+          items: [
+            { ...latteGrandeAvena, quantity: 2 },
+            { product: "Torta Vasca", quantity: 1 },
+          ],
+        },
+      ],
+    },
+    {
+      table: "3",
+      status: "BILL_REQUESTED",
+      guests: 4,
+      openedMinutesAgo: 70,
+      statusMinutesAgo: 2,
+      orders: [
+        {
+          path: ["RECEIVED", "ACCEPTED", "PREPARING", "READY", "DELIVERED"],
+          minutesAgo: 62,
+          items: [
+            { product: "Avocado Toast con Huevo", quantity: 2 },
+            {
+              product: "Capuccino",
+              quantity: 2,
+              options: [
+                { group: "Tamaño", option: "Chico", priceDelta: 0 },
+                { group: "Leche", option: "Entera", priceDelta: 0 },
+              ],
+            },
+          ],
+        },
+        {
+          path: ["RECEIVED", "ACCEPTED", "PREPARING", "READY", "DELIVERED"],
+          minutesAgo: 30,
+          items: [{ product: "Cheesecake", quantity: 2 }],
+        },
+      ],
+    },
+  ];
+
+  let tableOrders = 0;
+  for (const seat of occupied) {
+    const session = await prisma.tableSession.create({
+      data: {
+        localId,
+        tableId: tables.get(seat.table)!,
+        openTableId: tables.get(seat.table)!,
+        status: seat.status,
+        guests: seat.guests,
+        openedAt: new Date(now - seat.openedMinutesAgo * 60_000),
+        statusChangedAt: new Date(now - seat.statusMinutesAgo * 60_000),
+      },
+    });
+    for (const { path, minutesAgo, items } of seat.orders ?? []) {
+      const lines = items.map(({ product, quantity, options = [], notes }) => {
+        const { id, price } = products.get(product)!;
+        const unitPrice = price + options.reduce((sum, o) => sum + o.priceDelta, 0);
+        return { productId: id, productName: product, unitPrice, quantity, options, notes };
+      });
+      const createdAt = new Date(now - minutesAgo * 60_000);
+      const step = ((minutesAgo - 1) * 60_000) / Math.max(1, path.length - 1);
+      const times = path.map((_, k) => new Date(createdAt.getTime() + k * step));
+      await prisma.order.create({
+        data: {
+          localId,
+          number: orders.length + ++tableOrders,
+          type: "DINE_IN",
+          source: "STAFF",
+          status: path.at(-1)!,
+          total: lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0),
+          tableSessionId: session.id,
+          createdAt,
+          updatedAt: times.at(-1),
+          items: { create: lines },
+          events: {
+            create: path.map((toStatus, k) => ({
+              fromStatus: k === 0 ? null : path[k - 1],
+              toStatus,
+              actor: "USER" as const,
+              actorUserId: admin.id,
+              createdAt: times[k],
+            })),
+          },
+        },
+      });
+    }
+  }
+
   console.log(
-    `Seed OK: local "${local.name}" (/carta/${SLUG}) con ${products.size} productos y ${orders.length} pedidos.`,
+    `Seed OK: local "${local.name}" (/carta/${SLUG}) con ${products.size} productos, ${orders.length + tableOrders} pedidos y ${layout.length} mesas.`,
   );
   console.log(
     `Usuario: ${ADMIN_EMAIL} · contraseña: ${

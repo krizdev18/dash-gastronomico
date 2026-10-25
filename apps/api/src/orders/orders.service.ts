@@ -16,6 +16,7 @@ import {
 } from "@dash/core";
 import type { Prisma } from "@dash/db";
 import { PrismaService } from "../prisma.service.js";
+import { TablesService } from "../tables/tables.service.js";
 import { OrderCreationService } from "./order-creation.service.js";
 import { OrderNotifierService } from "./order-notifier.service.js";
 import type { StaffOrderInput } from "./orders.schemas.js";
@@ -35,6 +36,7 @@ const boardSelect = {
   updatedAt: true,
   customerName: true,
   customer: { select: { name: true, phone: true } },
+  tableSession: { select: { table: { select: { id: true, name: true } } } },
   items: {
     orderBy: { id: "asc" },
     select: {
@@ -50,12 +52,13 @@ const boardSelect = {
 type BoardOrder = Prisma.OrderGetPayload<{ select: typeof boardSelect }>;
 
 /** Suma lo que el panel necesita: su columna, a cuáles se puede arrastrar y qué acciones ofrecer. */
-function toBoardOrder({ customerName, customer, ...order }: BoardOrder) {
+function toBoardOrder({ customerName, customer, tableSession, ...order }: BoardOrder) {
   // El nombre con el que se hizo el pedido; los pedidos de mostrador pueden no tener teléfono.
   const name = customerName ?? customer?.name ?? null;
   return {
     ...order,
     customer: name || customer ? { name, phone: customer?.phone ?? null } : null,
+    table: tableSession?.table ?? null,
     column: boardColumn(order.status),
     reachableColumns: reachableColumns(order),
     allowedTransitions: allowedTransitions(order),
@@ -68,6 +71,7 @@ export class OrdersService {
     private readonly prisma: PrismaService,
     private readonly creation: OrderCreationService,
     private readonly notifier: OrderNotifierService,
+    private readonly tables: TablesService,
   ) {}
 
   /**
@@ -82,6 +86,10 @@ export class OrdersService {
     if (!(local.modules as string[]).includes(input.type)) {
       throw new BadRequestException("El local no tiene activa esa modalidad.");
     }
+    // Para una mesa: se suma a su cuenta (y si estaba libre, queda ocupada).
+    const tableSessionId = input.tableId
+      ? await this.tables.sessionForOrder(localId, input.tableId)
+      : null;
     const { id } = await this.creation.create({
       localId,
       type: input.type,
@@ -92,7 +100,9 @@ export class OrdersService {
       notes: input.notes ?? null,
       items: input.items,
       sendToKitchen: input.sendToKitchen,
+      tableSessionId,
     });
+    if (tableSessionId) await this.tables.afterOrder(tableSessionId);
     return this.get(localId, id);
   }
 
@@ -152,6 +162,7 @@ export class OrdersService {
     }
     await this.apply(localId, id, order.status, [to], actor, note);
     await this.notifier.statusChanged(id);
+    if (order.tableSessionId) await this.tables.afterKitchen(order.tableSessionId);
     return this.get(localId, id);
   }
 
@@ -167,13 +178,14 @@ export class OrdersService {
     }
     await this.apply(localId, id, order.status, path, actor);
     await this.notifier.statusChanged(id);
+    if (order.tableSessionId) await this.tables.afterKitchen(order.tableSessionId);
     return this.get(localId, id);
   }
 
   private async find(localId: string, id: string) {
     const order = await this.prisma.db.order.findUnique({
       where: { id, localId },
-      select: { status: true, type: true },
+      select: { status: true, type: true, tableSessionId: true },
     });
     if (!order) throw new NotFoundException("Pedido no encontrado");
     return order;

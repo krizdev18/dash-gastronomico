@@ -44,6 +44,13 @@ async function LocalBrand({ params }: { params: Promise<{ localId: string }> }) 
   );
 }
 
+/** Las pestañas dependen de lo que tenga activo el local (por ejemplo, las mesas). */
+async function LocalNav({ params }: { params: Promise<{ localId: string }> }) {
+  const { localId } = await params;
+  const local = await apiGet<Local>(`/locals/${localId}`);
+  return <PanelNav hasTables={local.modules.includes("DINE_IN")} />;
+}
+
 async function UserName() {
   const me = await apiGet<Me>("/auth/me");
   return <span className="hidden text-sm text-muted-foreground sm:inline">{me.name}</span>;
@@ -63,7 +70,7 @@ export default function PanelLayout({ children, params }: LayoutProps<"/panel/[l
             </Suspense>
           </div>
           <Suspense>
-            <PanelNav />
+            <LocalNav params={params} />
           </Suspense>
           <div className="ml-auto flex items-center gap-2">
             <Suspense>

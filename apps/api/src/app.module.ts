@@ -11,6 +11,7 @@ import { LocalsModule } from "./locals/locals.module.js";
 import { MenuModule } from "./menu/menu.module.js";
 import { OrdersModule } from "./orders/orders.module.js";
 import { PrismaModule } from "./prisma.module.js";
+import { TablesModule } from "./tables/tables.module.js";
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { PrismaModule } from "./prisma.module.js";
     LocalsModule,
     MenuModule,
     OrdersModule,
+    TablesModule,
     CustomersModule,
     AgentModule,
   ],

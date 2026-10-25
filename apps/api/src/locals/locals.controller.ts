@@ -2,7 +2,6 @@ import {
   Body,
   Controller,
   Delete,
-  ForbiddenException,
   Get,
   Param,
   Patch,
@@ -15,6 +14,7 @@ import {
 } from "@nestjs/common";
 import type { Response } from "express";
 import { type AuthenticatedRequest, SessionGuard } from "../auth/session.guard.js";
+import { assertCanManage } from "../common/can-manage.js";
 import { LocalAccessGuard } from "../common/local-access.guard.js";
 import { ZodValidationPipe } from "../common/zod-validation.pipe.js";
 import {
@@ -27,14 +27,6 @@ import {
   updateLocalSchema,
 } from "./locals.schemas.js";
 import { LocalsService } from "./locals.service.js";
-
-/** Los ajustes del local los cambian el dueño y el encargado; caja y cocina, no. */
-function assertCanManage(request: AuthenticatedRequest, localId: string) {
-  const role = request.user?.memberships.find((m) => m.localId === localId)?.role;
-  if (role !== "OWNER" && role !== "MANAGER") {
-    throw new ForbiddenException("Solo el dueño o el encargado pueden cambiar los ajustes.");
-  }
-}
 
 /** Alta y ajustes del local, para el panel. */
 @Controller("locals")

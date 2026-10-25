@@ -13,6 +13,8 @@ import type { CustomerMatch, PublicMenu, PublicProduct } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 type OrderType = "DELIVERY" | "TAKEAWAY" | "DINE_IN";
+/** Mesa del salón para anotar el pedido. */
+export type TableChoice = { id: string; name: string; area: string; occupied: boolean };
 
 const TYPE = {
   DELIVERY: { label: "Envío", icon: Bike },
@@ -29,16 +31,26 @@ export function NewOrder({
   localId,
   menu,
   types,
+  tables = [],
+  initialTableId,
 }: {
   localId: string;
   menu: PublicMenu;
   types: OrderType[];
+  tables?: TableChoice[];
+  /** Si se llegó desde una mesa, el pedido ya va para ella. */
+  initialTableId?: string;
 }) {
   return (
     <SheetHost className="grid items-start gap-6 lg:grid-cols-[1fr_24rem]">
       <CartProvider slug={`panel-${localId}`}>
         <MenuPicker menu={menu} />
-        <OrderPanel localId={localId} types={types} />
+        <OrderPanel
+          localId={localId}
+          types={types}
+          tables={tables}
+          initialTableId={initialTableId}
+        />
       </CartProvider>
     </SheetHost>
   );
@@ -173,11 +185,25 @@ function MenuPicker({ menu }: { menu: PublicMenu }) {
   );
 }
 
-function OrderPanel({ localId, types }: { localId: string; types: OrderType[] }) {
+function OrderPanel({
+  localId,
+  types,
+  tables,
+  initialTableId,
+}: {
+  localId: string;
+  types: OrderType[];
+  tables: TableChoice[];
+  initialTableId?: string;
+}) {
   const cart = useCart();
   const router = useRouter();
   const id = useId();
-  const [type, setType] = useState<OrderType>(types[0] ?? "TAKEAWAY");
+  const [type, setType] = useState<OrderType>(
+    initialTableId ? "DINE_IN" : (types[0] ?? "TAKEAWAY"),
+  );
+  const [tableId, setTableId] = useState(initialTableId ?? "");
+  const withTable = type === "DINE_IN" && tables.length > 0;
   const [customer, setCustomer] = useState({ name: "", phone: "", address: "" });
   const [notes, setNotes] = useState("");
   const [sendToKitchen, setSendToKitchen] = useState(true);
@@ -223,6 +249,7 @@ function OrderPanel({ localId, types }: { localId: string; types: OrderType[] })
         ...customer,
         notes,
         sendToKitchen,
+        tableId: withTable && tableId ? tableId : undefined,
         items: cart.lines.map((line) => ({
           productId: line.productId,
           quantity: line.quantity,
@@ -236,9 +263,15 @@ function OrderPanel({ localId, types }: { localId: string; types: OrderType[] })
         return;
       }
       cart.store.clear();
-      router.push(`/panel/${localId}/pedidos`);
+      // Pedido de una mesa: se vuelve a la mesa, que muestra la cuenta con lo nuevo.
+      router.push(
+        withTable && tableId ? `/panel/${localId}/mesas/${tableId}` : `/panel/${localId}/pedidos`,
+      );
     });
   }
+
+  // Las mesas agrupadas por sector, para el selector.
+  const areas = [...new Set(tables.map((table) => table.area))];
 
   const field =
     "mt-1 h-10 w-full rounded-lg border bg-background px-3 outline-none focus:border-primary aria-invalid:border-destructive";
@@ -276,6 +309,42 @@ function OrderPanel({ localId, types }: { localId: string; types: OrderType[] })
           })}
         </div>
       </fieldset>
+
+      {withTable && (
+        <div>
+          <label htmlFor={`${id}-table`} className="text-sm font-semibold">
+            Mesa
+          </label>
+          <select
+            id={`${id}-table`}
+            value={tableId}
+            onChange={(event) => setTableId(event.target.value)}
+            aria-invalid={!!fieldErrors.tableId || undefined}
+            className={field}
+          >
+            <option value="">Sin mesa (en la barra o al paso)</option>
+            {areas.map((area) => (
+              <optgroup key={area} label={area}>
+                {tables
+                  .filter((table) => table.area === area)
+                  .map((table) => (
+                    <option key={table.id} value={table.id}>
+                      Mesa {table.name}
+                      {table.occupied ? " · ocupada" : " · libre"}
+                    </option>
+                  ))}
+              </optgroup>
+            ))}
+          </select>
+          {fieldErrors.tableId ? (
+            <p className="mt-1 text-sm text-destructive">{fieldErrors.tableId}</p>
+          ) : (
+            <p className="mt-1 text-sm text-muted-foreground">
+              Se suma a la cuenta de la mesa. Si estaba libre, queda ocupada.
+            </p>
+          )}
+        </div>
+      )}
 
       <div className="grid gap-3">
         <div>
@@ -408,7 +477,13 @@ function OrderPanel({ localId, types }: { localId: string; types: OrderType[] })
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
           maxLength={300}
-          placeholder={type === "DINE_IN" ? "Mesa 4…" : "Tocar timbre, pasa a las 18…"}
+          placeholder={
+            withTable
+              ? "Para compartir, sin sal…"
+              : type === "DINE_IN"
+                ? "Mesa 4…"
+                : "Tocar timbre, pasa a las 18…"
+          }
           className={field}
         />
       </div>

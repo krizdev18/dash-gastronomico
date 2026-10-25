@@ -56,6 +56,8 @@ export type BoardOrder = {
   createdAt: string;
   /** El nombre con el que se hizo el pedido; los de mostrador pueden no tener teléfono. */
   customer: { name: string | null; phone: string | null } | null;
+  /** La mesa, si es un pedido de salón. */
+  table: { id: string; name: string } | null;
   items: {
     productName: string;
     quantity: number;
@@ -67,6 +69,70 @@ export type BoardOrder = {
   /** Columnas a las que se puede arrastrar. */
   reachableColumns: BoardColumn[];
   allowedTransitions: OrderStatus[];
+};
+
+// ── Salón ──
+
+/** Cómo va una mesa ocupada. Libre es no tener ocupación abierta. */
+export type TableStatus = "SEATED" | "ATTENDED" | "ORDERED" | "SERVED" | "BILL_REQUESTED";
+
+/** La ocupación abierta de una mesa. Lo que sigue, lo urgente y la cuenta los calcula la API. */
+export type TableSession = {
+  id: string;
+  status: TableStatus;
+  guests: number | null;
+  openedAt: string;
+  statusChangedAt: string;
+  minutesInStatus: number;
+  /** El paso siguiente del recorrido; null si lo que sigue es cerrar la mesa. */
+  next: TableStatus | null;
+  needsAttention: boolean;
+  orders: number;
+  inKitchen: number;
+  ready: number;
+  total: string;
+};
+
+export type FloorTable = {
+  id: string;
+  name: string;
+  seats: number;
+  x: number;
+  y: number;
+  session: TableSession | null;
+};
+
+export type TableArea = {
+  id: string;
+  name: string;
+  position: number;
+  columns: number;
+  rows: number;
+  tables: FloorTable[];
+};
+
+/** El salón en vivo (GET /locals/:id/tables). */
+export type Floor = { areas: TableArea[] };
+
+/** Una mesa con los pedidos de su cuenta (GET /locals/:id/tables/:tableId). */
+export type TableDetail = {
+  id: string;
+  name: string;
+  seats: number;
+  area: { id: string; name: string };
+  session:
+    | (TableSession & {
+        orderList: {
+          id: string;
+          number: number;
+          status: OrderStatus;
+          total: string;
+          notes: string | null;
+          createdAt: string;
+          items: BoardOrder["items"];
+        }[];
+      })
+    | null;
 };
 
 /** Usuario con sesión, con los locales a los que puede entrar (GET /auth/me). */

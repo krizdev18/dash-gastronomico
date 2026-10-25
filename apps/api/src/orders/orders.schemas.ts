@@ -33,7 +33,13 @@ export const staffOrderSchema = z
     notes: notesSchema,
     items: orderItemsSchema,
     sendToKitchen: z.boolean().default(true),
+    /** Mesa a cuya cuenta se suma. Si estaba libre, queda ocupada. */
+    tableId: z.string().min(1).max(64).optional(),
   })
-  .refine(hasDeliveryAddress, missingAddress);
+  .refine(hasDeliveryAddress, missingAddress)
+  .refine((order) => !order.tableId || order.type === "DINE_IN", {
+    path: ["tableId"],
+    message: "Solo los pedidos para comer en el local van a una mesa",
+  });
 
 export type StaffOrderInput = z.output<typeof staffOrderSchema>;

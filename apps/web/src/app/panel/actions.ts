@@ -270,6 +270,8 @@ export type PanelOrderInput = {
   notes: string;
   sendToKitchen: boolean;
   items: { productId: string; quantity: number; optionIds: string[]; notes?: string }[];
+  /** Mesa a cuya cuenta se suma (solo para comer en el local). */
+  tableId?: string;
 };
 
 export type PanelOrderResult =
@@ -279,6 +281,7 @@ const ORDER_FIELD = {
   "customer.name": "name",
   "customer.phone": "phone",
   address: "address",
+  tableId: "tableId",
 } as const;
 
 /** Pedido que toma alguien del local (por teléfono o en el mostrador). */
@@ -300,6 +303,7 @@ export async function createPanelOrder(
         notes: input.notes.trim() || undefined,
         items: input.items,
         sendToKitchen: input.sendToKitchen,
+        tableId: input.type === "DINE_IN" && input.tableId ? input.tableId : undefined,
       },
     },
   );

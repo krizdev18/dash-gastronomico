@@ -78,6 +78,11 @@ async function NewOrderLink({ params }: { params: Promise<{ localId: string }> }
   );
 }
 
+/** A nombre de quién va el pedido; los de salón sin nombre, a nombre de su mesa. */
+function whoOrdered(order: BoardOrder) {
+  return order.customer?.name ?? (order.table ? `Mesa ${order.table.name}` : "Cliente");
+}
+
 /** Minutos desde que entró el pedido. Se calcula en el servidor en cada carga del tablero. */
 function minutesSince(createdAt: string) {
   return Math.floor((Date.now() - new Date(createdAt).getTime()) / 60_000);
@@ -102,7 +107,7 @@ async function Board({ params }: { params: Promise<{ localId: string }> }) {
       columns={COLUMNS}
       items={onBoard.map((order) => ({
         id: order.id,
-        label: `Pedido ${order.number} de ${order.customer?.name ?? "Cliente"}`,
+        label: `Pedido ${order.number} de ${whoOrdered(order)}`,
         column: order.column!,
         reachableColumns: order.reachableColumns,
       }))}
@@ -142,7 +147,7 @@ function OrderCard({
 }) {
   const late = order.status === "RECEIVED" && minutes >= 5;
   const closing = order.allowedTransitions.filter((to) => CLOSE_LABEL[to]);
-  const customer = order.customer?.name ?? "Cliente";
+  const customer = whoOrdered(order);
 
   return (
     <div className="grid gap-3 rounded-xl border bg-card p-4">
@@ -160,7 +165,7 @@ function OrderCard({
         </div>
         <div className="flex flex-wrap justify-end gap-1 text-xs">
           <span className="rounded-full bg-muted px-2 py-0.5 font-medium">
-            {TYPE_LABEL[order.type]}
+            {order.table ? `Mesa ${order.table.name}` : TYPE_LABEL[order.type]}
           </span>
           <span className="rounded-full border px-2 py-0.5 text-muted-foreground">
             {SOURCE_LABEL[order.source]}

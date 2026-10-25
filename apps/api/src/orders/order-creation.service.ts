@@ -26,6 +26,8 @@ export type NewOrder = {
   items: RequestedItem[];
   /** Los pedidos que toma el local entran directo a la cocina, sin pasar por "Pendiente". */
   sendToKitchen?: boolean;
+  /** Ocupación de mesa a cuya cuenta se suma (pedidos de salón). */
+  tableSessionId?: string | null;
 };
 
 /**
@@ -153,6 +155,7 @@ export class OrderCreationService {
               notes: input.notes,
               total: fromCents(quote.total),
               trackingCode,
+              tableSessionId: input.tableSessionId ?? null,
               items: {
                 create: quote.lines.map((line) => ({
                   productId: line.productId,
