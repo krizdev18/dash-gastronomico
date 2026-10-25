@@ -21,6 +21,7 @@
     "db:migrate": "prisma migrate dev",
     "db:push": "prisma db push",
     "db:seed": "prisma db seed",
+    "db:seed:dios": "tsx scripts/seed-dios-gelato.ts",
     "db:studio": "prisma studio",
     "db:check": "tsx scripts/check-connection.ts"
   },

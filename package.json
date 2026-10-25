@@ -15,6 +15,7 @@
     "db:migrate": "pnpm --filter @dash/db db:migrate",
     "db:push": "pnpm --filter @dash/db db:push",
     "db:seed": "pnpm --filter @dash/db db:seed",
+    "db:seed:dios": "pnpm --filter @dash/db db:seed:dios",
     "db:studio": "pnpm --filter @dash/db db:studio",
     "db:check": "pnpm --filter @dash/db db:check"
   },
