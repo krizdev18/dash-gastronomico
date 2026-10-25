@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { ADMIN } from "./fixtures";
+import { ADMIN, NO_SESSION } from "./fixtures";
 
 // Estos tests arrancan sin sesión.
-test.use({ storageState: { cookies: [], origins: [] } });
+test.use({ storageState: NO_SESSION });
 
 test("sin sesión, el panel manda al login", async ({ page }) => {
   await page.goto("/panel/local-demo/carta");

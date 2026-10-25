@@ -30,6 +30,17 @@ test("en modo oscuro muestra la versión oscura, y cambia con el selector", asyn
   await expect(page.locator("html")).not.toHaveClass(/dark/);
 });
 
+test("arranca en silencio y el botón activa el sonido", async ({ page }) => {
+  await page.goto("/");
+  const isMuted = () => video(page).evaluate((v: HTMLVideoElement) => v.muted);
+  expect(await isMuted()).toBe(true);
+
+  await page.getByRole("button", { name: "Activar el sonido" }).click();
+  await expect.poll(isMuted).toBe(false);
+  await page.getByRole("button", { name: "Silenciar el video" }).click();
+  await expect.poll(isMuted).toBe(true);
+});
+
 test("arranca al verse y el botón lo pausa", async ({ page }) => {
   await page.goto("/");
   test.skip(!(await canPlayH264(page)), "Este navegador de prueba no reproduce H.264");

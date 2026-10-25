@@ -266,3 +266,71 @@
     transform: translateX(-50%);
   }
 }
+
+/* Portada, sección de reparto: el logo rueda hasta la casa, el punto toca el timbre y vuelve. */
+@keyframes reparto-viaje {
+  0%,
+  8% {
+    left: 0;
+  }
+  58%,
+  100% {
+    left: calc(100% - var(--reparto-logo));
+  }
+}
+@keyframes reparto-giro {
+  0%,
+  8% {
+    transform: rotate(0);
+  }
+  58%,
+  100% {
+    transform: rotate(1080deg);
+  }
+}
+@keyframes reparto-timbre {
+  0%,
+  62%,
+  90%,
+  100% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.9);
+  }
+  66%,
+  86% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes reparto-campana {
+  0%,
+  62%,
+  76%,
+  100% {
+    transform: rotate(0);
+  }
+  65% {
+    transform: rotate(-18deg);
+  }
+  68% {
+    transform: rotate(14deg);
+  }
+  71% {
+    transform: rotate(-8deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .animate-reparto-viaje {
+    animation: reparto-viaje 5s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+  }
+  .animate-reparto-giro {
+    animation: reparto-giro 5s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+  }
+  .animate-reparto-timbre {
+    animation: reparto-timbre 5s ease-out infinite;
+  }
+  .animate-reparto-campana {
+    animation: reparto-campana 5s ease-out infinite;
+    transform-origin: 50% 10%;
+  }
+}

@@ -1,11 +1,12 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { moveRightWithKeyboard } from "./board";
+import { NO_SESSION } from "./fixtures";
 
 const CARTA = "/carta/kaido";
 
 /** El cliente no tiene sesión: entra a la carta desde el link, como cualquiera. */
 async function customerPage(browser: Browser) {
-  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const context = await browser.newContext({ storageState: NO_SESSION });
   return context.newPage();
 }
 

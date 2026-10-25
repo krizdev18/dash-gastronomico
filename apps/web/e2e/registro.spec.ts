@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { NO_SESSION } from "./fixtures";
 
 // Un PNG de 1×1: alcanza para probar la subida del logo.
 const PNG_1PX = Buffer.from(
@@ -7,7 +8,7 @@ const PNG_1PX = Buffer.from(
 );
 
 // El dueño de un local nuevo llega sin sesión.
-test.use({ storageState: { cookies: [], origins: [] } });
+test.use({ storageState: NO_SESSION });
 
 test("un dueño se registra, crea su local, lo configura y su carta lo muestra", async ({
   page,
